@@ -859,6 +859,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "neatgit"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "clap",
+ "color-eyre",
+ "crossterm",
+ "dotenvy",
+ "ratatui",
+ "ratatui-textarea",
+ "semver",
+ "shell-words",
+ "tempfile",
+ "unicode-width",
+ "uuid",
+]
+
+[[package]]
 name = "nix"
 version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1986,20 +2003,3 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
-
-[[package]]
-name = "yagit"
-version = "0.1.0-alpha.1"
-dependencies = [
- "clap",
- "color-eyre",
- "crossterm",
- "dotenvy",
- "ratatui",
- "ratatui-textarea",
- "semver",
- "shell-words",
- "tempfile",
- "unicode-width",
- "uuid",
-]

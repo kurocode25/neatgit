@@ -69,13 +69,13 @@ pub fn run() -> Result<()> {
     let supported_ver = Version::parse(SUPPORTED_GIT_VER)?;
     if current_ver < supported_ver {
         bail!(
-            "Unspported Git version: {current_ver}. Yagit requires Git {supported_ver} or later."
+            "Unspported Git version: {current_ver}. NeatGit requires Git {supported_ver} or later."
         );
     }
 
     // 一時ファイルを配置するDirを準備
     // TODO: temp_dirは日時を元に一意となる名前を自動生成する
-    let base_dir = dotenvy::var("YAGIT_BASE_DIR").unwrap_or("yagit-temp".to_string());
+    let base_dir = dotenvy::var("NEATGIT_BASE_DIR").unwrap_or("neatgit".to_string());
     let temp_file_dir = command::resolve_git_path(&root_path, &base_dir)?;
     let git_service = GitService::init(root_path);
     let (sender, receiver) = mpsc::channel::<Message>();
@@ -137,7 +137,7 @@ fn execute_external_command(
         println!("\nError occured! {}", e);
     }
     // キー入力の受付け
-    println!("\nPress any key to return to Yagit...");
+    println!("\nPress any key to return to NeatGit...");
     crossterm::event::read()?;
     // TUI描画の再開
     enable_raw_mode()?;

@@ -14,7 +14,7 @@ use color_eyre::Result;
 
 fn main() -> Result<()> {
     // 環境変数の読み込み
-    dotenvy::dotenv()?;
+    dotenvy::dotenv().ok();
 
     let args = Args::parse();
     match args.command {

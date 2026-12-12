@@ -368,7 +368,8 @@ pub fn interactive_rebase(
     reword_path: &Path,
     base_point: &str,
 ) -> Result<Output> {
-    let git_editor = dotenvy::var("YAGIT_GIT_EDITOR").unwrap_or("yagit edit-helper".to_string());
+    let git_editor =
+        dotenvy::var("NEATGIT_GIT_EDITOR").unwrap_or("neatgit edit-helper".to_string());
     let target = format!("{}^", base_point);
     let args = &["rebase", "-i", &target];
     let output = Command::new("git")

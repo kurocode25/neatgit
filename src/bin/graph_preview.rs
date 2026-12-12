@@ -1,5 +1,5 @@
 use color_eyre::eyre::Result;
-use yagit::{
+use neatgit::{
     git::{command, parser},
     ui::graph::Graph,
 };
