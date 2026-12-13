@@ -41,6 +41,13 @@ Currently, NeatGit has only been tested on Linux.
 
 Windows and macOS support has not been verified.
 
+## Known Issues
+
+- Rendering issues may occur when displaying CJK characters
+  in Neovim's built-in terminal.
+  The cause has not yet been identified.
+  As a workaround, running NeatGit inside tmux resolves this issue.
+
 ## Build and Install
 
 NeatGit is a Cargo-managed project. Build it with `cargo build`:
@@ -237,3 +244,4 @@ NeatGit is distributed under the [MIT License](LICENSE).
 ## Author
 
 [Kuro_CODE25](https://github.com/kurocode25)
+
