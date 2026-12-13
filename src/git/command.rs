@@ -171,7 +171,14 @@ pub fn show_staged_diff(path: &Path) -> Result<String> {
 pub fn show_untracked_diff(path: &Path, file: &str) -> Result<String> {
     let output = Command::new("git")
         .current_dir(path)
-        .args(["diff", "--no-index", "--no-color", "--", "/dev/null", file])
+        .args([
+            "diff",
+            "--no-index",
+            "--no-color",
+            "--",
+            null_device(),
+            file,
+        ])
         .output()?;
 
     if !output.status.success() && output.status.code() != Some(1) {
@@ -180,6 +187,16 @@ pub fn show_untracked_diff(path: &Path, file: &str) -> Result<String> {
     }
 
     Ok(String::from_utf8(output.stdout)?)
+}
+
+#[cfg(windows)]
+fn null_device() -> &'static str {
+    "NUL"
+}
+
+#[cfg(not(windows))]
+fn null_device() -> &'static str {
+    "/dev/null"
 }
 
 pub fn apply_cached_patch(path: &Path, patch: &str, reverse: bool) -> Result<Output> {
