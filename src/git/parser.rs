@@ -73,14 +73,10 @@ fn split_git_status_line(line: &str, num_prefix_tokens: usize) -> Option<(Vec<&s
     }
 
     if tokens.len() == num_prefix_tokens {
-        // Skip any whitespace before the rest of the line (the path)
-
-        while let Some(&(_, c)) = char_indices.peek() {
-            if c.is_whitespace() {
-                char_indices.next();
-            } else {
-                break;
-            }
+        // Porcelain v2では、最後のフィールドとパスの間にASCIIスペースが1つ入る。
+        // パスの先頭にあるスペースを保持するため、その区切り文字だけを取り除く。
+        if matches!(char_indices.peek(), Some(&(_, ' '))) {
+            char_indices.next();
         }
         let rest_start = match char_indices.peek() {
             Some(&(idx, _)) => idx,
@@ -95,19 +91,19 @@ fn split_git_status_line(line: &str, num_prefix_tokens: usize) -> Option<(Vec<&s
 // git statusの出力をGitFileに変換する
 pub fn parse_file(output: String) -> Vec<GitFile> {
     let mut files = Vec::new();
-    for line in output.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('!') {
+    let mut records = output.split('\0');
+    while let Some(line) = records.next() {
+        if line.is_empty() || line.starts_with('#') || line.starts_with('!') {
             continue;
         }
 
         // Determine line type by inspecting first character/token
-        let first_char = trimmed.chars().next();
+        let first_char = line.chars().next();
         match first_char {
             Some('1') => {
                 // Ordinary changed entries:
                 // 1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>
-                if let Some((tokens, path)) = split_git_status_line(trimmed, 8) {
+                if let Some((tokens, path)) = split_git_status_line(line, 8) {
                     let xy = tokens[1];
                     if xy.len() == 2 {
                         let mut chars = xy.chars();
@@ -124,25 +120,27 @@ pub fn parse_file(output: String) -> Vec<GitFile> {
             Some('2') => {
                 // Renamed or copied entries:
                 // 2 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <X><score> <path><sep><origPath>
-                if let Some((tokens, rest)) = split_git_status_line(trimmed, 9) {
+                if let Some((tokens, path)) = split_git_status_line(line, 9) {
                     let xy = tokens[1];
-                    let path_part = rest.split(['\t', '\0']).next().unwrap_or("");
-                    if !path_part.is_empty() && xy.len() == 2 {
+                    if !path.is_empty() && xy.len() == 2 {
                         let mut chars = xy.chars();
                         let index_char = chars.next().unwrap();
                         let worktree_char = chars.next().unwrap();
                         files.push(GitFile {
-                            path: PathBuf::from(path_part),
+                            path: PathBuf::from(path),
                             index_status: parse_status_char(index_char),
                             worktree_status: parse_status_char(worktree_char),
                         });
                     }
+                    // In porcelain v2 -z output, a rename/copy's original path
+                    // is emitted as the next NUL-delimited record.
+                    records.next();
                 }
             }
             Some('u') => {
                 // Unmerged entries:
                 // u <xy> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>
-                if let Some((_, path)) = split_git_status_line(trimmed, 10) {
+                if let Some((_, path)) = split_git_status_line(line, 10) {
                     files.push(GitFile {
                         path: PathBuf::from(path),
                         index_status: FileStatus::Conflicted,
@@ -153,7 +151,7 @@ pub fn parse_file(output: String) -> Vec<GitFile> {
             Some('?') => {
                 // Untracked entries:
                 // ? <path>
-                if let Some((_, path)) = split_git_status_line(trimmed, 1) {
+                if let Some((_, path)) = split_git_status_line(line, 1) {
                     files.push(GitFile {
                         path: PathBuf::from(path),
                         index_status: FileStatus::Untracked,
@@ -831,7 +829,9 @@ u UU N... 100644 100644 100644 100644 2fca452bd97b4c2b9a7c36a6f6df602a647d6a4a 2
 ? untracked.txt
 ? path with spaces.txt
 ! ignored.txt
-".to_string();
+"
+        .replace('\n', "\0")
+        .replace('\t', "\0");
 
         let files = parse_file(output);
         assert_eq!(files.len(), 9);
@@ -875,7 +875,7 @@ u UU N... 100644 100644 100644 100644 2fca452bd97b4c2b9a7c36a6f6df602a647d6a4a 2
         let empty_files = parse_file("".to_string());
         assert!(empty_files.is_empty());
 
-        let invalid_files = parse_file("invalid line status\n1 XY\n2 R.".to_string());
+        let invalid_files = parse_file("invalid line status\0 1 XY\0 2 R.".to_string());
         assert!(invalid_files.is_empty());
     }
 

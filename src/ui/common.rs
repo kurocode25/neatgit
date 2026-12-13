@@ -318,7 +318,15 @@ pub const AUTHOR_WIDTH: usize = 15;
 pub fn create_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
     let author_width = UnicodeWidthStr::width(commit.author.as_str());
     let author = if author_width > AUTHOR_WIDTH {
-        format!("{}...", &commit.author[..AUTHOR_WIDTH - 3])
+        let max_prefix_width = AUTHOR_WIDTH - 3;
+        let prefix_end = commit
+            .author
+            .char_indices()
+            .map(|(index, character)| index + character.len_utf8())
+            .take_while(|end| UnicodeWidthStr::width(&commit.author[..*end]) <= max_prefix_width)
+            .last()
+            .unwrap_or(0);
+        format!("{}...", &commit.author[..prefix_end])
     } else {
         let padding = AUTHOR_WIDTH - author_width;
         format!("{}{}", &commit.author, " ".repeat(padding))
