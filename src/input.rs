@@ -153,7 +153,7 @@ fn handle_branch_create_dialog_event(
 ) -> Message {
     match event.code {
         KeyCode::Enter => {
-            if let Some(branch) = textarea.lines().get(0) {
+            if let Some(branch) = textarea.lines().first() {
                 Message::CreateBranch(branch.to_string())
             } else {
                 Message::None

@@ -34,11 +34,13 @@ pub fn exec_fetch(git: GitService, sender: Sender<Message>, remote: String) {
 /// コミット詳細の取得
 pub fn exec_get_commit_hunk(git: GitService, sender: Sender<Message>, hash: impl Into<String>) {
     let hash = hash.into();
-    thread::spawn(move || {
-        let _ = match git.load_commit_detail(&hash) {
-            Ok(cd) => sender.send(Message::CommitDetailFetched(cd)),
-            Err(e) => sender.send(Message::GitFailed(e)),
-        };
+    thread::spawn(move || match git.load_commit_detail(&hash) {
+        Ok(cd) => {
+            let _ = sender.send(Message::CommitDetailFetched(cd));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -75,11 +77,13 @@ pub fn exec_toggle_hunk_stage(
     } else {
         format!("Staged hunk in '{}'", file_name)
     };
-    thread::spawn(move || {
-        let _ = match git.toggle_stage_hunk(&patch, reverse) {
-            Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-            Err(e) => sender.send(Message::GitFailed(e)),
-        };
+    thread::spawn(move || match git.toggle_stage_hunk(&patch, reverse) {
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -92,8 +96,12 @@ pub fn exec_discard_hunk(
 ) {
     let log_msg = format!("Dicard hunk in '{}'", file_name);
     thread::spawn(move || match git.discard_hunk(&patch) {
-        Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -101,8 +109,12 @@ pub fn exec_discard_hunk(
 pub fn exec_discard_file(git: GitService, sender: Sender<Message>, file: String) {
     let log_msg = format!("Dicard changes in '{}'", &file);
     thread::spawn(move || match git.discard_file(&file) {
-        Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -110,8 +122,12 @@ pub fn exec_stage_file(git: GitService, sender: Sender<Message>, file: impl Into
     let file = file.into();
     let log_msg = format!("Staged {}", &file);
     thread::spawn(move || match git.stage_file(&file) {
-        Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -119,8 +135,12 @@ pub fn exec_unstage_file(git: GitService, sender: Sender<Message>, file: impl In
     let file = file.into();
     let log_msg = format!("Unstaged {}", &file);
     thread::spawn(move || match git.unstage_file(&file) {
-        Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -128,8 +148,12 @@ pub fn exec_commit(git: GitService, sender: Sender<Message>, message: impl Into<
     let message = message.into();
     let log_msg = "Create commit".to_string();
     thread::spawn(move || match git.commit(&message) {
-        Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -140,8 +164,12 @@ pub fn exec_load_log_by_branch(
 ) {
     let branch = branch.into();
     thread::spawn(move || match git.load_log_by_branch(&branch) {
-        Ok(commits) => sender.send(Message::CommitLogFetched(commits)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(commits) => {
+            let _ = sender.send(Message::CommitLogFetched(commits));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -149,8 +177,12 @@ pub fn exec_switch_branch(git: GitService, sender: Sender<Message>, branch: impl
     let branch = branch.into();
     let log_msg = format!("Switched to branch '{}'", &branch);
     thread::spawn(move || match git.switch_branch(&branch) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -164,8 +196,12 @@ pub fn exec_delete_branch(
     let branch = branch.into();
     let log_msg = format!("Deleted branch '{}'", &branch);
     thread::spawn(move || match git.delete_branch(&branch, force) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -174,8 +210,12 @@ pub fn exec_create_branch(git: GitService, sender: Sender<Message>, branch: impl
     let branch = branch.into();
     let log_msg = format!("Created branch '{}'", &branch);
     thread::spawn(move || match git.create_branch(&branch) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -189,8 +229,12 @@ pub fn exec_merge_branch(
     let branch = branch.into();
     let log_msg = format!("Merged branch '{}'", &branch);
     thread::spawn(move || match git.merge_branch(&branch, option) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -199,8 +243,12 @@ pub fn exec_rebase(git: GitService, sender: Sender<Message>, branch: impl Into<S
     let branch = branch.into();
     let log_msg = format!("Rebsed onto '{}'", &branch);
     thread::spawn(move || match git.rebase(&branch) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -215,33 +263,45 @@ pub fn exec_push(
     let remote = remote.into();
     let branch = branch_name.into();
     let log_msg = if has_upstream {
-        format!("Pushed to upstream")
+        "Pushed to upstream".to_string()
     } else {
         format!("Pushed to '{}/{}'", &remote, &branch)
     };
     thread::spawn(move || match git.push(&remote, &branch, has_upstream) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
 /// プルの実行
 pub fn exec_pull(git: GitService, sender: Sender<Message>, remote_branch: Option<String>) {
-    let log_msg = format!("Pulled changes from remote branch");
+    let log_msg = "Pulled changes from remote branch".to_string();
     thread::spawn(move || match git.pull(remote_branch.as_deref()) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
 /// upstreamの有無の確認を実行する
 pub fn exec_check_upstream(git: GitService, sender: Sender<Message>, operation: Operation) {
     thread::spawn(move || match git.has_upstream() {
-        Ok(res) => sender.send(Message::ConfirmUpstream {
-            has_upstream: res.is_some(),
-            operation,
-        }),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(res) => {
+            let _ = sender.send(Message::ConfirmUpstream {
+                has_upstream: res.is_some(),
+                operation,
+            });
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -261,8 +321,12 @@ pub fn exec_reset_commit(
         &target_commit_hash, mode_str
     );
     thread::spawn(move || match git.reset_commit(&target_commit_hash, mode) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -274,16 +338,24 @@ pub fn exec_revert_commit(
 ) {
     let log_msg = format!("Reverted '{}'", target);
     thread::spawn(move || match git.revert_commit(&target, mainline) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
 pub fn exec_amend_commit(git: GitService, sender: Sender<Message>, message: String) {
-    let log_msg = format!("edit commit message");
+    let log_msg = "edit commit message".to_string();
     thread::spawn(move || match git.amend_commit(&message) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -297,8 +369,12 @@ pub fn exec_interactive_rebase(
 ) {
     thread::spawn(
         move || match git.interactive_rebase(&todo_path, &reword_path, &base_point) {
-            Ok(state) => sender.send(Message::GitFinished(state, log_message)),
-            Err(e) => sender.send(Message::GitFailed(e)),
+            Ok(state) => {
+                let _ = sender.send(Message::GitFinished(state, log_message));
+            }
+            Err(e) => {
+                let _ = sender.send(Message::GitFailed(e));
+            }
         },
     );
 }
@@ -306,17 +382,25 @@ pub fn exec_interactive_rebase(
 /// Stash Patchの読み込み
 pub fn exec_load_stash_patch(git: GitService, sender: Sender<Message>, stash_ref: String) {
     thread::spawn(move || match git.load_stash_patch(&stash_ref) {
-        Ok(result) => sender.send(Message::StashPatchFetched(result)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(result) => {
+            let _ = sender.send(Message::StashPatchFetched(result));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
 // Stash saveの実行
 pub fn exec_stash_save(git: GitService, sender: Sender<Message>, message: Option<String>) {
-    let log_msg = format!("Changes saved to stash");
+    let log_msg = "Changes saved to stash".to_string();
     thread::spawn(move || match git.stash_save(message.as_deref()) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
@@ -324,31 +408,47 @@ pub fn exec_stash_save(git: GitService, sender: Sender<Message>, message: Option
 pub fn exec_stash_apply(git: GitService, sender: Sender<Message>, stash_ref: String) {
     let log_msg = format!("Apply {}", stash_ref);
     thread::spawn(move || match git.stash_apply(&stash_ref) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 /// Stash popの実行
 pub fn exec_stash_pop(git: GitService, sender: Sender<Message>, stash_ref: String) {
     let log_msg = format!("Pop {}", stash_ref);
     thread::spawn(move || match git.stash_pop(&stash_ref) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 /// Stash dropの実行
 pub fn exec_stash_drop(git: GitService, sender: Sender<Message>, stash_ref: String) {
     let log_msg = format!("Drop {}", stash_ref);
     thread::spawn(move || match git.stash_drop(&stash_ref) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }
 
 pub fn exec_cherry_pick(git: GitService, sender: Sender<Message>, hash: String, branch_name: &str) {
     let log_msg = format!("Cherry-picked {} onto {}", &hash, branch_name);
     thread::spawn(move || match git.cherry_pick(&hash) {
-        Ok(state) => sender.send(Message::GitFinished(state, log_msg)),
-        Err(e) => sender.send(Message::GitFailed(e)),
+        Ok(state) => {
+            let _ = sender.send(Message::GitFinished(state, log_msg));
+        }
+        Err(e) => {
+            let _ = sender.send(Message::GitFailed(e));
+        }
     });
 }

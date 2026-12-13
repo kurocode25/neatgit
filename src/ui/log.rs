@@ -49,13 +49,13 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .position(screen_state.selection.selected_index);
 
     // リストステート
-    let mut list_state = &mut screen_state.list_state;
+    let list_state = &mut screen_state.list_state;
     list_state.select(Some(screen_state.selection.selected_index));
 
     // 描画
     match screen_state.mode {
         Mode::List => {
-            frame.render_stateful_widget(list, area, &mut list_state);
+            frame.render_stateful_widget(list, area, list_state);
             frame.render_stateful_widget(
                 scrollbar,
                 area.inner(Margin {
@@ -65,8 +65,8 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 &mut scrollbar_state,
             );
         }
-        Mode::MultiSelect => match (screen_state.select_from, screen_state.select_to) {
-            (Some(f), Some(t)) => {
+        Mode::MultiSelect => {
+            if let (Some(f), Some(t)) = (screen_state.select_from, screen_state.select_to) {
                 graph_engin.clear();
                 let from = f.min(t);
                 let to = f.max(t);
@@ -87,7 +87,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                             }),
                     )
                     .white();
-                frame.render_stateful_widget(list, area, &mut list_state);
+                frame.render_stateful_widget(list, area, list_state);
                 frame.render_stateful_widget(
                     scrollbar,
                     area.inner(Margin {
@@ -97,11 +97,10 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                     &mut scrollbar_state,
                 );
             }
-            _ => {}
-        },
+        }
         Mode::Detail => {
             let mini_list = list.highlight_style(Style::new().black().on_gray());
-            frame.render_stateful_widget(mini_list, left, &mut list_state);
+            frame.render_stateful_widget(mini_list, left, list_state);
             frame.render_stateful_widget(
                 scrollbar,
                 left.inner(Margin {
@@ -124,7 +123,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 None => List::new(vec![""]),
             };
 
-            let mut detail_list_state = &mut screen_state.detail_list_state;
+            let detail_list_state = &mut screen_state.detail_list_state;
             detail_list_state.select(Some(screen_state.detail_scroll.selected_index));
             // スクロールバー
             let detail_scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
@@ -133,7 +132,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
             let mut detail_scrollbar_state = ScrollbarState::new(screen_state.detail_len)
                 .position(screen_state.detail_scroll.selected_index);
 
-            frame.render_stateful_widget(line_detail_pane, right, &mut detail_list_state);
+            frame.render_stateful_widget(line_detail_pane, right, detail_list_state);
             frame.render_stateful_widget(
                 detail_scrollbar,
                 right.inner(Margin {
@@ -179,11 +178,10 @@ fn create_select_commit_list<'a>(
 
 fn create_selected_graph_row<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
     let glyphs = graph_engin.create_glyphs(commit);
-    let vec = glyphs
+    glyphs
         .into_iter()
         .map(|glyph| Span::from(glyph.shape))
-        .collect();
-    vec
+        .collect()
 }
 
 ///複数選択用のコミットの表示行を作成
