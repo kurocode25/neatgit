@@ -682,11 +682,27 @@ fn parse_range(range: &str) -> Result<(usize, usize)> {
 
 /// バージョンの解析
 pub fn parse_version(output: &str) -> Result<String> {
-    let version = output
+    let raw = output
         .split_whitespace()
         .nth(2)
         .ok_or_eyre("not found git version")?;
-    Ok(version.to_string())
+
+    let mut parts = raw.split('.');
+    let major = parts
+        .next()
+        .and_then(|s| s.parse::<u64>().ok())
+        .ok_or_eyre("invalid git version")?;
+    let minor = parts
+        .next()
+        .and_then(|s| s.parse::<u64>().ok())
+        .ok_or_eyre("invalid git version")?;
+    let patch = parts
+        .next()
+        .map(|s| s.split('-').next().unwrap_or(s))
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0);
+
+    Ok(format!("{major}.{minor}.{patch}"))
 }
 
 #[cfg(test)]
@@ -1196,5 +1212,18 @@ Binary files a/second.bin and b/second.bin differ
         assert_eq!(files[0].new_name.as_deref(), Some("first.bin"));
         assert_eq!(files[1].new_name.as_deref(), Some("second.bin"));
         assert!(files.iter().all(|file| file.is_binary));
+    }
+
+    #[test]
+    fn test_parse_version() {
+        assert_eq!(parse_version("git version 2.30.0").unwrap(), "2.30.0");
+        assert_eq!(
+            parse_version("git version 2.55.0.windows.5").unwrap(),
+            "2.55.0"
+        );
+        assert_eq!(
+            parse_version("git version 2.39.5 (Apple Git-154)").unwrap(),
+            "2.39.5"
+        );
     }
 }
