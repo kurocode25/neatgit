@@ -19,6 +19,12 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Show Rust versions
+        run: |
+          rustc --version
+          cargo --version
+          cargo clippy --version
+
       - name: Check formatting
         run: cargo fmt --check
 
@@ -27,3 +33,4 @@ jobs:
 
       - name: Run Clippy
         run: cargo clippy -- -D warnings
+
