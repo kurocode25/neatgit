@@ -328,7 +328,7 @@ pub fn create_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Ve
         format!("{}...", &commit.author[..prefix_end])
     } else {
         let padding = AUTHOR_WIDTH - author_width;
-        format!("{}{}", &commit.author, " ".repeat(padding))
+        format!("{}{}", commit.author, " ".repeat(padding))
     };
 
     let mut vec: Vec<Span<'_>> = vec![

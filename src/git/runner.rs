@@ -23,7 +23,7 @@ pub fn exec_refresh_repository_state(git: GitService, sender: Sender<Message>) {
 /// Git fetchの実行
 pub fn exec_fetch(git: GitService, sender: Sender<Message>, remote: String) {
     thread::spawn(move || {
-        let log_msg = format!("Fetched update from '{}'", &remote);
+        let log_msg = format!("Fetched update from '{}'", remote);
         let _ = match git.fetch(&remote) {
             Ok(st) => sender.send(Message::GitFinished(st, log_msg)),
             Err(e) => sender.send(Message::GitFailed(e)),
@@ -107,7 +107,7 @@ pub fn exec_discard_hunk(
 
 /// fileごとのdicardを実行
 pub fn exec_discard_file(git: GitService, sender: Sender<Message>, file: String) {
-    let log_msg = format!("Dicard changes in '{}'", &file);
+    let log_msg = format!("Dicard changes in '{}'", file);
     thread::spawn(move || match git.discard_file(&file) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -120,7 +120,7 @@ pub fn exec_discard_file(git: GitService, sender: Sender<Message>, file: String)
 
 pub fn exec_stage_file(git: GitService, sender: Sender<Message>, file: impl Into<String>) {
     let file = file.into();
-    let log_msg = format!("Staged {}", &file);
+    let log_msg = format!("Staged {}", file);
     thread::spawn(move || match git.stage_file(&file) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -133,7 +133,7 @@ pub fn exec_stage_file(git: GitService, sender: Sender<Message>, file: impl Into
 
 pub fn exec_unstage_file(git: GitService, sender: Sender<Message>, file: impl Into<String>) {
     let file = file.into();
-    let log_msg = format!("Unstaged {}", &file);
+    let log_msg = format!("Unstaged {}", file);
     thread::spawn(move || match git.unstage_file(&file) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -175,7 +175,7 @@ pub fn exec_load_log_by_branch(
 
 pub fn exec_switch_branch(git: GitService, sender: Sender<Message>, branch: impl Into<String>) {
     let branch = branch.into();
-    let log_msg = format!("Switched to branch '{}'", &branch);
+    let log_msg = format!("Switched to branch '{}'", branch);
     thread::spawn(move || match git.switch_branch(&branch) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -194,7 +194,7 @@ pub fn exec_delete_branch(
     force: bool,
 ) {
     let branch = branch.into();
-    let log_msg = format!("Deleted branch '{}'", &branch);
+    let log_msg = format!("Deleted branch '{}'", branch);
     thread::spawn(move || match git.delete_branch(&branch, force) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -208,7 +208,7 @@ pub fn exec_delete_branch(
 /// ブランチ作成実行
 pub fn exec_create_branch(git: GitService, sender: Sender<Message>, branch: impl Into<String>) {
     let branch = branch.into();
-    let log_msg = format!("Created branch '{}'", &branch);
+    let log_msg = format!("Created branch '{}'", branch);
     thread::spawn(move || match git.create_branch(&branch) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -227,7 +227,7 @@ pub fn exec_merge_branch(
     option: MergeOption,
 ) {
     let branch = branch.into();
-    let log_msg = format!("Merged branch '{}'", &branch);
+    let log_msg = format!("Merged branch '{}'", branch);
     thread::spawn(move || match git.merge_branch(&branch, option) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -241,7 +241,7 @@ pub fn exec_merge_branch(
 /// リベース実行
 pub fn exec_rebase(git: GitService, sender: Sender<Message>, branch: impl Into<String>) {
     let branch = branch.into();
-    let log_msg = format!("Rebsed onto '{}'", &branch);
+    let log_msg = format!("Rebsed onto '{}'", branch);
     thread::spawn(move || match git.rebase(&branch) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));
@@ -265,7 +265,7 @@ pub fn exec_push(
     let log_msg = if has_upstream {
         "Pushed to upstream".to_string()
     } else {
-        format!("Pushed to '{}/{}'", &remote, &branch)
+        format!("Pushed to '{}/{}'", remote, branch)
     };
     thread::spawn(move || match git.push(&remote, &branch, has_upstream) {
         Ok(state) => {
@@ -318,7 +318,7 @@ pub fn exec_reset_commit(
     };
     let log_msg = format!(
         "Reset current branch to '{}' using {}",
-        &target_commit_hash, mode_str
+        target_commit_hash, mode_str
     );
     thread::spawn(move || match git.reset_commit(&target_commit_hash, mode) {
         Ok(state) => {
@@ -442,7 +442,7 @@ pub fn exec_stash_drop(git: GitService, sender: Sender<Message>, stash_ref: Stri
 }
 
 pub fn exec_cherry_pick(git: GitService, sender: Sender<Message>, hash: String, branch_name: &str) {
-    let log_msg = format!("Cherry-picked {} onto {}", &hash, branch_name);
+    let log_msg = format!("Cherry-picked {} onto {}", hash, branch_name);
     thread::spawn(move || match git.cherry_pick(&hash) {
         Ok(state) => {
             let _ = sender.send(Message::GitFinished(state, log_msg));

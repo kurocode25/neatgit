@@ -191,7 +191,7 @@ fn create_select_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) ->
         format!("{}...", &commit.author[..AUTHOR_WIDTH - 3])
     } else {
         let padding = AUTHOR_WIDTH - author_width;
-        format!("{}{}", &commit.author, " ".repeat(padding))
+        format!("{}{}", commit.author, " ".repeat(padding))
     };
     let mut vec: Vec<Span<'_>> = vec![
         Span::from(&commit.hash[..7]),
@@ -218,28 +218,28 @@ pub fn create_commit_detail<'a>(
     let is_marge = commit.parents.len() > 1;
     let mut lines: Vec<Line<'_>> = if is_marge {
         vec![
-            Line::from(format!("commit {}", &commit_detail.hash)).yellow(),
+            Line::from(format!("commit {}", commit_detail.hash)).yellow(),
             Line::from(create_marge_line(commit)),
             Line::from(format!(
                 "Author: {} <{}>",
-                &commit_detail.author, &commit_detail.email
+                commit_detail.author, commit_detail.email
             ))
             .white(),
-            Line::from(format!("Date:   {}", &commit_detail.date)),
+            Line::from(format!("Date:   {}", commit_detail.date)),
             Line::from(""),
-            Line::from(format!("    {}", &commit_detail.message.subject)).white(),
+            Line::from(format!("    {}", commit_detail.message.subject)).white(),
         ]
     } else {
         vec![
-            Line::from(format!("commit {}", &commit_detail.hash)).yellow(),
+            Line::from(format!("commit {}", commit_detail.hash)).yellow(),
             Line::from(format!(
                 "Author: {} <{}>",
-                &commit_detail.author, &commit_detail.email
+                commit_detail.author, commit_detail.email
             ))
             .white(),
-            Line::from(format!("Date:   {}", &commit_detail.date)),
+            Line::from(format!("Date:   {}", commit_detail.date)),
             Line::from(""),
-            Line::from(format!("    {}", &commit_detail.message.subject)).white(),
+            Line::from(format!("    {}", commit_detail.message.subject)).white(),
         ]
     };
 

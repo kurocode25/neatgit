@@ -23,7 +23,7 @@ pub fn render(frame: &mut Frame, app: &Application, area: Rect) {
             Layout::vertical([Constraint::Length(2), Constraint::Length(1)]).areas(inner);
 
         let msg = Paragraph::new(Line::from(
-            Span::from(format!(" {}", &state.message)).white(),
+            Span::from(format!(" {}", state.message)).white(),
         ));
 
         // 操作ガイド

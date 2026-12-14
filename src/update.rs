@@ -154,7 +154,7 @@ fn prepare_exec_external_command(command: String, app: &mut Application) -> Resu
         return Ok(true);
     }
 
-    state.add_log(format!("execute: '{}'", &command), OperationLogKind::Normal);
+    state.add_log(format!("execute: '{}'", command), OperationLogKind::Normal);
     state.dialog = None;
     app.sender.send(Message::ExecCommand(command))?;
     Ok(true)
@@ -1789,7 +1789,7 @@ fn prepare_rebase(app: &mut Application) -> Result<bool> {
         .selected_index;
     if let Some(branch) = app.app_state.repo_state.branches.get(index) {
         // 確認ダイアログ表示用のメッセージ
-        let message = format!("Rebase current branch onto '{}'?", &branch.name);
+        let message = format!("Rebase current branch onto '{}'?", branch.name);
         // ConfirmDialogの作成
         let on_confirm = Message::Rebase(branch.name.clone());
         app.app_state.ui_state.dialog = Some(Dialog::Confirm(ConfirmDialogState {
@@ -2079,7 +2079,7 @@ fn prepare_discard_file(app: &mut Application) -> Result<bool> {
     // worktreeの状態が変更と削除のみ対象とする
     if file.worktree_status == FileStatus::Modified || file.worktree_status == FileStatus::Deleted {
         let path = file.path.to_string_lossy().to_string();
-        let message = format!("Dicard changes to '{}'", &path);
+        let message = format!("Dicard changes to '{}'", path);
         let on_confirm = Message::DiscardChanges { file: path };
         open_confirm_dialog(app, message, on_confirm)?;
     } else {

@@ -29,7 +29,7 @@ pub fn render(frame: &mut Frame, app: &Application, area: Rect) {
 
         let msg = Paragraph::new(Line::from(vec![
             Span::from("  Merge branch ").white(),
-            Span::from(format!("'{}' ", &state.branch_name)).yellow(),
+            Span::from(format!("'{}' ", state.branch_name)).yellow(),
             Span::from("?").white(),
         ]));
 

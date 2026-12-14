@@ -420,10 +420,16 @@ fn mark_upward_path(row: &mut CommitRow, commit_pos: usize) {
     };
 
     if pos > commit_pos {
-        for n in commit_pos..=pos {
-            row.cells[n].is_upward_path = true;
+        for (n, cell) in row
+            .cells
+            .iter_mut()
+            .enumerate()
+            .take(pos + 1)
+            .skip(commit_pos)
+        {
+            cell.is_upward_path = true;
             if n == pos {
-                row.cells[n].upward_corner = true;
+                cell.upward_corner = true;
             }
         }
     }
@@ -434,12 +440,12 @@ fn mark_marge_path(row: &mut CommitRow, commit_pos: usize, parents: &[String]) {
     if parents.len() > 1 {
         let size = row.cells.len();
         if commit_pos < size {
-            for n in commit_pos..size {
-                row.cells[n].is_merge_row = true;
+            for (n, cell) in row.cells.iter_mut().enumerate().take(size).skip(commit_pos) {
+                cell.is_merge_row = true;
                 // コーナー処理
                 // マージコミットより右でハッシュを持たなければコーナー
-                if n > commit_pos && !row.cells[n].has_hash() {
-                    row.cells[n].marge_corner = true;
+                if n > commit_pos && !cell.has_hash() {
+                    cell.marge_corner = true;
                     break;
                 }
             }
