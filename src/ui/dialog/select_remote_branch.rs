@@ -28,7 +28,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
 
         let target = Paragraph::new(vec![
             Line::from(" The current branch has no upstream."),
-            Line::from(format!(" Select remote branch:")),
+            Line::from(" Select remote branch:"),
         ]);
 
         let items = app
@@ -45,11 +45,10 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 } else {
                     Span::from(&branch.name).dark_gray()
                 };
-                let list = ListItem::new(Line::from(vec![
+                ListItem::new(Line::from(vec![
                     Span::from(marker).green().bold(),
                     remote_style,
-                ]));
-                list
+                ]))
             })
             .collect::<Vec<_>>();
         let list = List::new(items);

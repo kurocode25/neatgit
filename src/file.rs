@@ -31,7 +31,7 @@ pub fn create_reword_todo_file(
     if !save_dir.exists() {
         fs::create_dir_all(save_dir)?;
     }
-    let path = save_dir.join(format!("todo_{}.txt", uuid::Uuid::new_v4().to_string()));
+    let path = save_dir.join(format!("todo_{}.txt", uuid::Uuid::new_v4()));
     fs::write(&path, contents)?;
     Ok(path)
 }
@@ -41,7 +41,7 @@ pub fn create_reword_file(message: &str, save_dir: &Path) -> Result<PathBuf> {
     if !save_dir.exists() {
         fs::create_dir_all(save_dir)?;
     }
-    let path = save_dir.join(format!("edit_{}.txt", uuid::Uuid::new_v4().to_string()));
+    let path = save_dir.join(format!("edit_{}.txt", uuid::Uuid::new_v4()));
     fs::write(&path, message)?;
     Ok(path)
 }
@@ -78,7 +78,7 @@ pub fn create_combine_todo(
     if !save_dir.exists() {
         fs::create_dir_all(save_dir)?;
     }
-    let path = save_dir.join(format!("combine_{}.txt", uuid::Uuid::new_v4().to_string()));
+    let path = save_dir.join(format!("combine_{}.txt", uuid::Uuid::new_v4()));
     fs::write(&path, contents)?;
     Ok(path)
 }

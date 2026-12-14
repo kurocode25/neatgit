@@ -52,7 +52,7 @@ pub fn render(frame: &mut Frame, app: &Application, area: Rect) {
                 SPINNER_FRAMES[app.app_state.ui_state.spinner_frame % SPINNER_FRAMES.len()]
             ))
             .blue(),
-            Span::from(format!("{}", process)).white(),
+            Span::from(process.to_string()).white(),
         ]);
 
         frame.render_widget(process, process_area);

@@ -306,11 +306,10 @@ pub fn create_commit_list<'a>(graph_engin: &mut Graph, commits: &'a [Commit]) ->
 /// CommitsからList表示用のListItemの配列を作成
 fn create_graph_row<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
     let glyphs = graph_engin.create_glyphs(commit);
-    let vec = glyphs
+    glyphs
         .into_iter()
         .map(|glyph| Span::from(glyph.shape).style(color_to_style(glyph.color)))
-        .collect();
-    vec
+        .collect()
 }
 
 pub const AUTHOR_WIDTH: usize = 15;
