@@ -8,7 +8,10 @@ use ratatui::{
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
-    git::model::{Commit, CommitDetail, DiffFile, DiffLineKind, DiffStat, Hunk, HunkHeader},
+    git::model::{
+        Branch, BranchType, Commit, CommitDetail, DiffFile, DiffLineKind, DiffStat, Hunk,
+        HunkHeader,
+    },
     ui::{
         graph::{Graph, GraphColor},
         model::StatLine,
@@ -296,10 +299,14 @@ pub fn create_diff_file_lines(file: &DiffFile) -> Vec<Line<'_>> {
     lines
 }
 
-pub fn create_commit_list<'a>(graph_engin: &mut Graph, commits: &'a [Commit]) -> Vec<ListItem<'a>> {
+pub fn create_commit_list<'a>(
+    graph_engin: &mut Graph,
+    commits: &'a [Commit],
+    branches: &'a [Branch],
+) -> Vec<ListItem<'a>> {
     commits
         .iter()
-        .map(|x| ListItem::from(Line::from(create_commit_line(graph_engin, x))))
+        .map(|x| ListItem::from(Line::from(create_commit_line(graph_engin, x, branches))))
         .collect()
 }
 
@@ -314,7 +321,11 @@ fn create_graph_row<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span
 
 pub const AUTHOR_WIDTH: usize = 15;
 /// コミットの表示行を作成
-pub fn create_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
+pub fn create_commit_line<'a>(
+    graph_engin: &mut Graph,
+    commit: &'a Commit,
+    branches: &'a [Branch],
+) -> Vec<Span<'a>> {
     let author_width = UnicodeWidthStr::width(commit.author.as_str());
     let author = if author_width > AUTHOR_WIDTH {
         let max_prefix_width = AUTHOR_WIDTH - 3;
@@ -340,10 +351,23 @@ pub fn create_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Ve
         Span::from(" "),
     ];
 
-    let mut message: Vec<Span<'_>> = vec![Span::from(" "), Span::from(&commit.message)];
+    let mut message: Vec<Span<'_>> = create_commit_message(commit, branches);
 
     vec.append(&mut create_graph_row(graph_engin, commit));
     vec.append(&mut message);
+    vec
+}
+
+fn create_commit_message<'a>(commit: &'a Commit, branches: &'a [Branch]) -> Vec<Span<'a>> {
+    let mut vec: Vec<Span<'_>> = vec![];
+    for branch in branches.iter().filter(|b| b.commit_hash == commit.hash) {
+        let span = Span::from(format!(" [{}]", branch.name)).style(match branch.branch_type {
+            BranchType::Local => Style::default().green(),
+            BranchType::Remote => Style::default().yellow(),
+        });
+        vec.push(span);
+    }
+    vec.push(Span::from(format!(" {}", commit.message)));
     vec
 }
 

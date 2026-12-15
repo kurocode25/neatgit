@@ -11,7 +11,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::{
     app::Application,
-    git::model::{Commit, CommitDetail},
+    git::model::{Branch, Commit, CommitDetail},
     ui::{
         common::{
             self, AUTHOR_WIDTH, calc_stat_bar, create_diff_file_lines, create_marge_line,
@@ -27,7 +27,11 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     let graph_engin = &mut Graph::default();
     let [left, right] =
         Layout::horizontal([Constraint::Percentage(30), Constraint::Percentage(70)]).areas(area);
-    let items = common::create_commit_list(graph_engin, &app.app_state.repo_state.commits);
+    let items = common::create_commit_list(
+        graph_engin,
+        &app.app_state.repo_state.commits,
+        &app.app_state.repo_state.branches,
+    );
     let list = List::new(items)
         .block(
             Block::bordered()
@@ -73,6 +77,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 let items = create_select_commit_list(
                     graph_engin,
                     &app.app_state.repo_state.commits,
+                    &app.app_state.repo_state.branches,
                     from,
                     to,
                 );
@@ -148,6 +153,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
 fn create_select_commit_list<'a>(
     graph_engin: &'a mut Graph,
     commits: &'a [Commit],
+    branches: &'a [Branch],
     from: usize,
     to: usize,
 ) -> Vec<ListItem<'a>> {
@@ -170,7 +176,11 @@ fn create_select_commit_list<'a>(
                     )
                 }
             } else {
-                ListItem::from(Line::from(common::create_commit_line(graph_engin, commit)))
+                ListItem::from(Line::from(common::create_commit_line(
+                    graph_engin,
+                    commit,
+                    branches,
+                )))
             }
         })
         .collect()
