@@ -7,15 +7,14 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, BorderType, List, ListItem, Scrollbar, ScrollbarOrientation, ScrollbarState},
 };
-use unicode_width::UnicodeWidthStr;
 
 use crate::{
     app::Application,
     git::model::{Branch, Commit, CommitDetail},
     ui::{
         common::{
-            self, AUTHOR_WIDTH, calc_stat_bar, create_diff_file_lines, create_marge_line,
-            create_stat_line, create_stat_summary,
+            self, calc_stat_bar, create_diff_file_lines, create_marge_line, create_stat_line,
+            create_stat_summary,
         },
         graph::Graph,
         model::Mode,
@@ -31,6 +30,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         graph_engin,
         &app.app_state.repo_state.commits,
         &app.app_state.repo_state.branches,
+        false,
     );
     let list = List::new(items)
         .block(
@@ -164,15 +164,25 @@ fn create_select_commit_list<'a>(
             if index >= from && index <= to {
                 if commit.is_merge() {
                     ListItem::from(
-                        Line::from(create_select_commit_line(graph_engin, commit))
-                            .on_dark_gray()
-                            .black(),
+                        Line::from(common::create_commit_line(
+                            graph_engin,
+                            commit,
+                            branches,
+                            true,
+                        ))
+                        .on_dark_gray()
+                        .black(),
                     )
                 } else {
                     ListItem::from(
-                        Line::from(create_select_commit_line(graph_engin, commit))
-                            .on_light_blue()
-                            .black(),
+                        Line::from(common::create_commit_line(
+                            graph_engin,
+                            commit,
+                            branches,
+                            true,
+                        ))
+                        .on_light_blue()
+                        .black(),
                     )
                 }
             } else {
@@ -180,42 +190,11 @@ fn create_select_commit_list<'a>(
                     graph_engin,
                     commit,
                     branches,
+                    false,
                 )))
             }
         })
         .collect()
-}
-
-fn create_selected_graph_row<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
-    let glyphs = graph_engin.create_glyphs(commit);
-    glyphs
-        .into_iter()
-        .map(|glyph| Span::from(glyph.shape))
-        .collect()
-}
-
-///複数選択用のコミットの表示行を作成
-fn create_select_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
-    let author_width = UnicodeWidthStr::width(commit.author.as_str());
-    let author = if author_width > AUTHOR_WIDTH {
-        format!("{}...", &commit.author[..AUTHOR_WIDTH - 3])
-    } else {
-        let padding = AUTHOR_WIDTH - author_width;
-        format!("{}{}", commit.author, " ".repeat(padding))
-    };
-    let mut vec: Vec<Span<'_>> = vec![
-        Span::from(&commit.hash[..7]),
-        Span::from(" "),
-        Span::from(&commit.time),
-        Span::from(" "),
-        Span::from(author),
-        Span::from(" "),
-    ];
-    let mut graph = create_selected_graph_row(graph_engin, commit);
-    vec.append(&mut graph);
-    let mut message = vec![Span::from(" "), Span::from(&commit.message)];
-    vec.append(&mut message);
-    vec
 }
 
 /// CommitDetailを受け取って出力を構築

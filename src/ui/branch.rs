@@ -52,6 +52,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 &mut graph_engin,
                 state.commits.as_deref().unwrap_or_default(),
                 &app.app_state.repo_state.branches,
+                false,
             );
             let item_count = commits.len();
             let commit_list = List::new(commits)
