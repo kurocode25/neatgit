@@ -655,7 +655,11 @@ fn open_branch_create_dialog(app: &mut Application) -> Result<bool> {
 /// Commitダイアログを開く
 fn open_commit_dialog(app: &mut Application, operation: Operation) -> Result<bool> {
     let repo_state = &app.app_state.repo_state;
-    if repo_state.files.is_empty() && operation == Operation::Commit {
+    let file_screen_state = &app.app_state.ui_state.file_screen_state;
+
+    if (repo_state.files.is_empty() || file_screen_state.staged_view.is_empty())
+        && operation == Operation::Commit
+    {
         return Ok(false);
     }
     // コミットメッセージの取得

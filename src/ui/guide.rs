@@ -3,7 +3,7 @@
 use ratatui::{
     Frame,
     layout::Rect,
-    style::Stylize,
+    style::{Modifier, Stylize},
     text::{Line, Span},
 };
 
@@ -124,12 +124,21 @@ fn create_file_guid(app: &Application) -> Vec<Span<'_>> {
                     Span::from("Enter").green(),
                     Span::from(" | Stage / Unstage File: "),
                     Span::from("u").green(),
-                    Span::from(" | Commit: "),
-                    Span::from("c").green(),
-                    Span::from(" | Stash Save: "),
-                    Span::from("s").green(),
                 ]
             };
+
+            if screen_state.staged_view.is_empty() {
+                spans.extend(vec![
+                    Span::from(" | "),
+                    Span::from("Commit: c")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                ]);
+            } else {
+                spans.extend(vec![Span::from(" | Commit: "), Span::from("c").green()]);
+            }
+
+            spans.extend(vec![Span::from(" | Stash Save: "), Span::from("s").green()]);
 
             if let Some(target_file) = repo_state
                 .files
