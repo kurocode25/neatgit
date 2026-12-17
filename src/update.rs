@@ -1725,7 +1725,7 @@ fn open_merge_dialog(app: &mut Application) -> Result<bool> {
     if let Some(branch) = branches.get(index) {
         if branch.is_head {
             app.app_state.ui_state.add_log(
-                format!("Cannot delete the current branch '{}'", branch.name),
+                "Cannot merge a branch into itself.",
                 OperationLogKind::Alert,
             );
             return Ok(true);
