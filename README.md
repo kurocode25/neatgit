@@ -2,13 +2,17 @@
 
 NeatGit is a tab-based TUI Git client for the terminal, designed to be simple and intuitive to use.
 
-![neatgit screen shot](https://github.com/kurocode25/storeroom/blob/master/neatgit/screenshot.png)
+![neatgit screen shot](https://note.kurodigi.com/media/2026/neatgit.png)
 
 ## Demo
 
 A demo of combining multiple commits.
 
-![commit combine demo](https://github.com/kurocode25/storeroom/blob/master/neatgit/demo.gif)
+![commit combine demo](https://note.kurodigi.com/media/2026/fixup_demo.gif)
+
+Hunk-level staging and unstaging demo
+
+![staging demo](https://note.kurodigi.com/media/2026/stage_demo.gif)
 
 ## About NeatGit
 

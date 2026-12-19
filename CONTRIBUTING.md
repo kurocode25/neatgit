@@ -1,4 +1,4 @@
-## Contributing
+# Contributing
 
 NeatGit is currently maintained as a personal project.
 
