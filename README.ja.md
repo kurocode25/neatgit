@@ -1,14 +1,18 @@
 # NeatGit
 
-NeatGitは、ターミナル上で動作するシンプルで直感的な操作を目指した、タブ式のTUI Gitクライアントです。
+NeatGitはターミナル上で動作するシンプルで直感的な操作を目指した、Rust製のタブ式のTUI Gitクライアントです。
 
-![neatgit screen shot](https://github.com/kurocode25/storeroom/blob/master/neatgit/screenshot.png)
+![neatgit screen shot](https://note.kurodigi.com/media/2026/neatgit.png)
 
 ## デモ
 
 複数のコミットをまとめるデモです。
 
-![commit combine demo](https://github.com/kurocode25/storeroom/blob/master/neatgit/demo.gif)
+![commit combine demo](https://note.kurodigi.com/media/2026/fixup_demo.gif)
+
+Hunkレベルでのindexへの登録・解除のデモ
+
+![staging demo](https://note.kurodigi.com/media/2026/stage_demo.gif)
 
 ## NeatGitについて
 
