@@ -51,7 +51,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .highlight_style(match screen_state.mode {
             Mode::List => Style::default().black().on_green(),
             _ => Style::default().black().on_gray(),
-        })
+        }).white()
     } else {
         List::default()
     };

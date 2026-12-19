@@ -36,7 +36,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .title("Commit Log ")
+                .title(" Commit Log ")
                 .border_style(match screen_state.mode {
                     Mode::List => Style::new().green(),
                     _ => Style::new().white(),
@@ -85,7 +85,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                     .block(
                         Block::bordered()
                             .border_type(BorderType::Rounded)
-                            .title("Commit Log ")
+                            .title(" Commit Log ")
                             .border_style(match screen_state.mode {
                                 Mode::List => Style::new().green(),
                                 _ => Style::new().white(),
