@@ -9,7 +9,7 @@ use crate::{app::Application, git::runner};
 pub fn save(app: &mut Application) -> Result<bool> {
     if !app.app_state.ui_state.has_process() {
         let state = &mut app.app_state.ui_state.stash_screen_state;
-        let message = std::mem::replace(&mut state.save_message, None);
+        let message = state.save_message.take();
         runner::exec_stash_save(app.git_service.clone(), app.sender.clone(), message);
     } else {
         show_has_process_alert(app);

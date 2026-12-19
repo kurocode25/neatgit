@@ -35,9 +35,10 @@ impl Cell {
     }
 
     pub fn new(parent_hash: Option<String>) -> Self {
-        let mut cell = Cell::default();
-        cell.commit_hash = parent_hash;
-        cell
+        Cell {
+            commit_hash: parent_hash,
+            ..Default::default()
+        }
     }
 
     pub fn set_hash(&mut self, hash: &str) {
@@ -244,7 +245,7 @@ impl Graph {
 
         for index in 0..row.cells.len() {
             row.cells[index].is_commit = self.lane_pos == index;
-            row.cells[index].is_root = self.parents.len() < 1;
+            row.cells[index].is_root = self.parents.is_empty();
             row.cells[index].connect_top = is_connect_top(&self.prev_row, row, index);
             row.cells[index].connect_bottom = is_connect_bottom(&self.next_row, row, index);
             row.cells[index].connect_left = is_connect_left(row, index);
@@ -334,7 +335,7 @@ impl Graph {
             .enumerate()
         {
             *prev = current.clone();
-            if (i == self.lane_pos && self.parents.len() > 0) || !prev.has_hash() {
+            if (i == self.lane_pos && !self.parents.is_empty()) || !prev.has_hash() {
                 *prev = next.clone();
             }
             *current = next.clone();
@@ -389,7 +390,7 @@ fn is_connect_right(row: &CommitRow, pos: usize) -> bool {
 
 fn is_connect_left(row: &CommitRow, pos: usize) -> bool {
     // 左端だった場合
-    if pos <= 0 {
+    if pos == 0 {
         return false;
     }
     if let Some(cell) = row.cells.get(pos - 1) {
@@ -419,10 +420,16 @@ fn mark_upward_path(row: &mut CommitRow, commit_pos: usize) {
     };
 
     if pos > commit_pos {
-        for n in commit_pos..=pos {
-            row.cells[n].is_upward_path = true;
+        for (n, cell) in row
+            .cells
+            .iter_mut()
+            .enumerate()
+            .take(pos + 1)
+            .skip(commit_pos)
+        {
+            cell.is_upward_path = true;
             if n == pos {
-                row.cells[n].upward_corner = true;
+                cell.upward_corner = true;
             }
         }
     }
@@ -433,12 +440,12 @@ fn mark_marge_path(row: &mut CommitRow, commit_pos: usize, parents: &[String]) {
     if parents.len() > 1 {
         let size = row.cells.len();
         if commit_pos < size {
-            for n in commit_pos..size {
-                row.cells[n].is_merge_row = true;
+            for (n, cell) in row.cells.iter_mut().enumerate().take(size).skip(commit_pos) {
+                cell.is_merge_row = true;
                 // コーナー処理
                 // マージコミットより右でハッシュを持たなければコーナー
-                if n > commit_pos && !row.cells[n].has_hash() {
-                    row.cells[n].marge_corner = true;
+                if n > commit_pos && !cell.has_hash() {
+                    cell.marge_corner = true;
                     break;
                 }
             }

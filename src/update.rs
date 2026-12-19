@@ -154,7 +154,7 @@ fn prepare_exec_external_command(command: String, app: &mut Application) -> Resu
         return Ok(true);
     }
 
-    state.add_log(format!("execute: '{}'", &command), OperationLogKind::Normal);
+    state.add_log(format!("execute: '{}'", command), OperationLogKind::Normal);
     state.dialog = None;
     app.sender.send(Message::ExecCommand(command))?;
     Ok(true)
@@ -373,7 +373,7 @@ fn prepare_combine(app: &mut Application) -> Result<bool> {
             let commits = &app.app_state.repo_state.commits;
             let todo_commits = &commits[from..=to];
             let check: Vec<&Commit> = todo_commits
-                .into_iter()
+                .iter()
                 .filter(|commit| commit.is_merge())
                 .collect();
 
@@ -520,7 +520,7 @@ fn prepare_fetch(app: &mut Application) -> Result<bool> {
     if remotes.len() > 1 {
         open_select_remote_dialog(app, Operation::Fetch)?;
     } else {
-        if let Some(remote) = remotes.get(0) {
+        if let Some(remote) = remotes.first() {
             return fetch(app, remote.to_string());
         }
     }
@@ -655,7 +655,11 @@ fn open_branch_create_dialog(app: &mut Application) -> Result<bool> {
 /// Commitダイアログを開く
 fn open_commit_dialog(app: &mut Application, operation: Operation) -> Result<bool> {
     let repo_state = &app.app_state.repo_state;
-    if repo_state.files.is_empty() && operation == Operation::Commit {
+    let file_screen_state = &app.app_state.ui_state.file_screen_state;
+
+    if (repo_state.files.is_empty() || file_screen_state.staged_view.is_empty())
+        && operation == Operation::Commit
+    {
         return Ok(false);
     }
     // コミットメッセージの取得
@@ -1428,7 +1432,7 @@ fn toggle_hunk_stage(app: &mut Application, reverse: bool) -> Result<bool> {
             .selected_index
     };
     let patch = create_hunk_patch(
-        &select_view,
+        select_view,
         select_view
             .get_selected_hunk(index)
             .ok_or_eyre("failed get selected hunk index")?,
@@ -1534,7 +1538,7 @@ fn amend_commit(app: &mut Application, message: String) -> Result<bool> {
             .app_state
             .repo_state
             .commits
-            .get(0)
+            .first()
             .ok_or_eyre("failed get HEAD commit hash")?
             .hash;
         let index = app
@@ -1725,7 +1729,7 @@ fn open_merge_dialog(app: &mut Application) -> Result<bool> {
     if let Some(branch) = branches.get(index) {
         if branch.is_head {
             app.app_state.ui_state.add_log(
-                format!("Cannot delete the current branch '{}'", branch.name),
+                "Cannot merge a branch into itself.",
                 OperationLogKind::Alert,
             );
             return Ok(true);
@@ -1789,7 +1793,7 @@ fn prepare_rebase(app: &mut Application) -> Result<bool> {
         .selected_index;
     if let Some(branch) = app.app_state.repo_state.branches.get(index) {
         // 確認ダイアログ表示用のメッセージ
-        let message = format!("Rebase current branch onto '{}'?", &branch.name);
+        let message = format!("Rebase current branch onto '{}'?", branch.name);
         // ConfirmDialogの作成
         let on_confirm = Message::Rebase(branch.name.clone());
         app.app_state.ui_state.dialog = Some(Dialog::Confirm(ConfirmDialogState {
@@ -1827,7 +1831,7 @@ fn open_push_confirm_dialog(app: &mut Application, remote: String) -> Result<boo
         remote: remote.to_string(),
         branch_name: branch.name.to_string(),
         on_confirm: Message::Push {
-            remote: remote,
+            remote,
             branch_name: branch.name.clone(),
             has_upstream: false,
         },
@@ -1855,7 +1859,7 @@ fn push(
     if !app.app_state.ui_state.has_process() {
         app.app_state
             .ui_state
-            .set_active_process(&format!("Pushing branch..."));
+            .set_active_process("Pushing branch...");
         runner::exec_push(
             app.git_service.clone(),
             app.sender.clone(),
@@ -1885,7 +1889,7 @@ fn prepare_pull(app: &mut Application) -> Result<bool> {
     if !app.app_state.ui_state.has_process() {
         app.app_state
             .ui_state
-            .set_active_process(&format!("Checking upstream..."));
+            .set_active_process("Checking upstream...");
         runner::exec_check_upstream(app.git_service.clone(), app.sender.clone(), Operation::Pull);
     } else {
         app.app_state
@@ -1915,7 +1919,7 @@ fn confirm_upstream(
         Operation::Push => {
             if has_upstream {
                 // 確認ダイアログ表示用のメッセージ
-                let message = format!("Push the current branch to its upstream?");
+                let message = "Push the current branch to its upstream?".to_string();
                 // ConfirmDialogの作成
                 let on_confirm = Message::Push {
                     remote: "".to_string(),
@@ -1933,7 +1937,7 @@ fn confirm_upstream(
                     open_select_remote_dialog(app, Operation::Push)?;
                 } else if remotes.len() == 1 {
                     // リモートが一つのみである場合は確認ダイアログを開く
-                    if let Some(remote) = remotes.get(0) {
+                    if let Some(remote) = remotes.first() {
                         open_push_confirm_dialog(app, remote.clone())?;
                     }
                 } else {
@@ -1990,9 +1994,7 @@ fn on_remote_selected(app: &mut Application) -> Result<bool> {
 
 fn pull(app: &mut Application, remote_branch: Option<String>) -> Result<bool> {
     if !app.app_state.ui_state.has_process() {
-        app.app_state
-            .ui_state
-            .set_active_process(&format!("Pulling..."));
+        app.app_state.ui_state.set_active_process("Pulling...");
 
         runner::exec_pull(app.git_service.clone(), app.sender.clone(), remote_branch);
     } else {
@@ -2044,7 +2046,7 @@ fn prepare_dicard_hunk(app: &mut Application) -> Result<bool> {
         .unstaged_cursor
         .selected_index;
     let patch = create_hunk_patch(
-        &select_view,
+        select_view,
         select_view
             .get_selected_hunk(index)
             .ok_or_eyre("failed get selected hunk index")?,
@@ -2081,12 +2083,12 @@ fn prepare_discard_file(app: &mut Application) -> Result<bool> {
     // worktreeの状態が変更と削除のみ対象とする
     if file.worktree_status == FileStatus::Modified || file.worktree_status == FileStatus::Deleted {
         let path = file.path.to_string_lossy().to_string();
-        let message = format!("Dicard changes to '{}'", &path);
+        let message = format!("Dicard changes to '{}'", path);
         let on_confirm = Message::DiscardChanges { file: path };
         open_confirm_dialog(app, message, on_confirm)?;
     } else {
         app.app_state.ui_state.add_log(
-            format!("Cannot discard changes: the selected file has no worktree changes."),
+            "Cannot discard changes: the selected file has no worktree changes.",
             OperationLogKind::Alert,
         );
     }

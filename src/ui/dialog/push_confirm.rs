@@ -27,10 +27,10 @@ pub fn render(frame: &mut Frame, app: &Application, area: Rect) {
             Line::from(""),
             Line::from(Span::from(format!(
                 " Push the branch to '{}' and",
-                &state.remote,
+                state.remote,
             )))
             .white(),
-            Line::from(Span::from(format!(" set it as the upstream?"))).white(),
+            Line::from(Span::from(" set it as the upstream?")).white(),
         ]);
 
         // 操作ガイド

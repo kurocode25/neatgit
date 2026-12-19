@@ -57,8 +57,11 @@ fn git_raw_string(path: &Path, args: &[&str]) -> Result<String> {
 }
 
 /// Status取得
-pub fn status(path: &PathBuf) -> Result<String> {
-    git_string(path, &["status", "--untracked-files=all", "--porcelain=v2"])
+pub fn status(path: &Path) -> Result<String> {
+    git_raw_string(
+        path,
+        &["status", "--untracked-files=all", "--porcelain=v2", "-z"],
+    )
 }
 
 /// Log取得
@@ -66,7 +69,7 @@ pub fn status(path: &PathBuf) -> Result<String> {
 /// ## args:
 /// 特定のブランチについてLogを取得したい場合: Some(branch)
 /// 現在のブランチについてLogを取得したい場合: None
-pub fn log(path: &PathBuf, branch: Option<&str>) -> Result<String> {
+pub fn log(path: &Path, branch: Option<&str>) -> Result<String> {
     let args = match branch {
         Some(branch) => vec!["log", "--pretty=format:%H|%P|%an|%as|%s", branch],
         None => vec!["log", "--pretty=format:%H|%P|%an|%as|%s"],
@@ -86,7 +89,7 @@ pub fn get_branch(repo_path: &Path) -> Result<String> {
 }
 
 /// fetchの実行
-pub fn fetch(path: &PathBuf, remote: &str) -> Result<Output> {
+pub fn fetch(path: &Path, remote: &str) -> Result<Output> {
     git_output(path, &["fetch", remote])
 }
 
@@ -106,17 +109,17 @@ pub fn root_path() -> Result<PathBuf> {
 }
 
 /// stash listを取得
-pub fn stash_list(path: &PathBuf) -> Result<String> {
+pub fn stash_list(path: &Path) -> Result<String> {
     git_string(path, &["stash", "list", "--format=%gd|%H|%as|%an|%gs"])
 }
 
 /// HEADを取得
-pub fn get_head(path: &PathBuf) -> Result<String> {
+pub fn get_head(path: &Path) -> Result<String> {
     git_string(path, &["rev-parse", "HEAD"])
 }
 
 /// Git pull コマンド
-pub fn pull(path: &PathBuf, remote_brench: Option<&str>) -> Result<Output> {
+pub fn pull(path: &Path, remote_brench: Option<&str>) -> Result<Output> {
     if let Some(branch) = remote_brench {
         let chunk: Vec<&str> = branch.split('/').collect();
         if chunk.len() < 2 {
@@ -141,7 +144,7 @@ pub fn check_upstream(path: &Path) -> Result<Output> {
 }
 
 /// Git Showを実行し各コミットのHunkを取得
-pub fn show_commit(path: &PathBuf, commit_hash: &str) -> Result<String> {
+pub fn show_commit(path: &Path, commit_hash: &str) -> Result<String> {
     git_string(
         path,
         &[
@@ -168,7 +171,14 @@ pub fn show_staged_diff(path: &Path) -> Result<String> {
 pub fn show_untracked_diff(path: &Path, file: &str) -> Result<String> {
     let output = Command::new("git")
         .current_dir(path)
-        .args(["diff", "--no-index", "--no-color", "--", "/dev/null", file])
+        .args([
+            "diff",
+            "--no-index",
+            "--no-color",
+            "--",
+            null_device(),
+            file,
+        ])
         .output()?;
 
     if !output.status.success() && output.status.code() != Some(1) {
@@ -177,6 +187,16 @@ pub fn show_untracked_diff(path: &Path, file: &str) -> Result<String> {
     }
 
     Ok(String::from_utf8(output.stdout)?)
+}
+
+#[cfg(windows)]
+fn null_device() -> &'static str {
+    "NUL"
+}
+
+#[cfg(not(windows))]
+fn null_device() -> &'static str {
+    "/dev/null"
 }
 
 pub fn apply_cached_patch(path: &Path, patch: &str, reverse: bool) -> Result<Output> {
@@ -263,7 +283,7 @@ pub fn get_remote(path: &Path) -> Result<String> {
     git_string(path, &["remote"])
 }
 
-fn delete_branch_args<'a>(branch: &'a str, force: bool) -> [&'a str; 3] {
+fn delete_branch_args(branch: &str, force: bool) -> [&str; 3] {
     if force {
         ["branch", "-D", branch]
     } else {

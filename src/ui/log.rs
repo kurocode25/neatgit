@@ -7,15 +7,14 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, BorderType, List, ListItem, Scrollbar, ScrollbarOrientation, ScrollbarState},
 };
-use unicode_width::UnicodeWidthStr;
 
 use crate::{
     app::Application,
-    git::model::{Commit, CommitDetail},
+    git::model::{Branch, Commit, CommitDetail},
     ui::{
         common::{
-            self, AUTHOR_WIDTH, calc_stat_bar, create_diff_file_lines, create_marge_line,
-            create_stat_line, create_stat_summary,
+            self, calc_stat_bar, create_diff_file_lines, create_marge_line, create_stat_line,
+            create_stat_summary,
         },
         graph::Graph,
         model::Mode,
@@ -27,12 +26,17 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     let graph_engin = &mut Graph::default();
     let [left, right] =
         Layout::horizontal([Constraint::Percentage(30), Constraint::Percentage(70)]).areas(area);
-    let items = common::create_commit_list(graph_engin, &app.app_state.repo_state.commits);
+    let items = common::create_commit_list(
+        graph_engin,
+        &app.app_state.repo_state.commits,
+        &app.app_state.repo_state.branches,
+        false,
+    );
     let list = List::new(items)
         .block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .title("Commit Log ")
+                .title(" Commit Log ")
                 .border_style(match screen_state.mode {
                     Mode::List => Style::new().green(),
                     _ => Style::new().white(),
@@ -49,13 +53,13 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .position(screen_state.selection.selected_index);
 
     // リストステート
-    let mut list_state = &mut screen_state.list_state;
+    let list_state = &mut screen_state.list_state;
     list_state.select(Some(screen_state.selection.selected_index));
 
     // 描画
     match screen_state.mode {
         Mode::List => {
-            frame.render_stateful_widget(list, area, &mut list_state);
+            frame.render_stateful_widget(list, area, list_state);
             frame.render_stateful_widget(
                 scrollbar,
                 area.inner(Margin {
@@ -65,14 +69,15 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 &mut scrollbar_state,
             );
         }
-        Mode::MultiSelect => match (screen_state.select_from, screen_state.select_to) {
-            (Some(f), Some(t)) => {
+        Mode::MultiSelect => {
+            if let (Some(f), Some(t)) = (screen_state.select_from, screen_state.select_to) {
                 graph_engin.clear();
                 let from = f.min(t);
                 let to = f.max(t);
                 let items = create_select_commit_list(
                     graph_engin,
                     &app.app_state.repo_state.commits,
+                    &app.app_state.repo_state.branches,
                     from,
                     to,
                 );
@@ -80,14 +85,14 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                     .block(
                         Block::bordered()
                             .border_type(BorderType::Rounded)
-                            .title("Commit Log ")
+                            .title(" Commit Log ")
                             .border_style(match screen_state.mode {
                                 Mode::List => Style::new().green(),
                                 _ => Style::new().white(),
                             }),
                     )
                     .white();
-                frame.render_stateful_widget(list, area, &mut list_state);
+                frame.render_stateful_widget(list, area, list_state);
                 frame.render_stateful_widget(
                     scrollbar,
                     area.inner(Margin {
@@ -97,11 +102,10 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                     &mut scrollbar_state,
                 );
             }
-            _ => {}
-        },
+        }
         Mode::Detail => {
             let mini_list = list.highlight_style(Style::new().black().on_gray());
-            frame.render_stateful_widget(mini_list, left, &mut list_state);
+            frame.render_stateful_widget(mini_list, left, list_state);
             frame.render_stateful_widget(
                 scrollbar,
                 left.inner(Margin {
@@ -124,7 +128,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
                 None => List::new(vec![""]),
             };
 
-            let mut detail_list_state = &mut screen_state.detail_list_state;
+            let detail_list_state = &mut screen_state.detail_list_state;
             detail_list_state.select(Some(screen_state.detail_scroll.selected_index));
             // スクロールバー
             let detail_scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
@@ -133,7 +137,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
             let mut detail_scrollbar_state = ScrollbarState::new(screen_state.detail_len)
                 .position(screen_state.detail_scroll.selected_index);
 
-            frame.render_stateful_widget(line_detail_pane, right, &mut detail_list_state);
+            frame.render_stateful_widget(line_detail_pane, right, detail_list_state);
             frame.render_stateful_widget(
                 detail_scrollbar,
                 right.inner(Margin {
@@ -149,6 +153,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
 fn create_select_commit_list<'a>(
     graph_engin: &'a mut Graph,
     commits: &'a [Commit],
+    branches: &'a [Branch],
     from: usize,
     to: usize,
 ) -> Vec<ListItem<'a>> {
@@ -159,55 +164,37 @@ fn create_select_commit_list<'a>(
             if index >= from && index <= to {
                 if commit.is_merge() {
                     ListItem::from(
-                        Line::from(create_select_commit_line(graph_engin, commit))
-                            .on_dark_gray()
-                            .black(),
+                        Line::from(common::create_commit_line(
+                            graph_engin,
+                            commit,
+                            branches,
+                            true,
+                        ))
+                        .on_dark_gray()
+                        .black(),
                     )
                 } else {
                     ListItem::from(
-                        Line::from(create_select_commit_line(graph_engin, commit))
-                            .on_light_blue()
-                            .black(),
+                        Line::from(common::create_commit_line(
+                            graph_engin,
+                            commit,
+                            branches,
+                            true,
+                        ))
+                        .on_light_blue()
+                        .black(),
                     )
                 }
             } else {
-                ListItem::from(Line::from(common::create_commit_line(graph_engin, commit)))
+                ListItem::from(Line::from(common::create_commit_line(
+                    graph_engin,
+                    commit,
+                    branches,
+                    false,
+                )))
             }
         })
         .collect()
-}
-
-fn create_selected_graph_row<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
-    let glyphs = graph_engin.create_glyphs(commit);
-    let vec = glyphs
-        .into_iter()
-        .map(|glyph| Span::from(glyph.shape))
-        .collect();
-    vec
-}
-
-///複数選択用のコミットの表示行を作成
-fn create_select_commit_line<'a>(graph_engin: &mut Graph, commit: &'a Commit) -> Vec<Span<'a>> {
-    let author_width = UnicodeWidthStr::width(commit.author.as_str());
-    let author = if author_width > AUTHOR_WIDTH {
-        format!("{}...", &commit.author[..AUTHOR_WIDTH - 3])
-    } else {
-        let padding = AUTHOR_WIDTH - author_width;
-        format!("{}{}", &commit.author, " ".repeat(padding))
-    };
-    let mut vec: Vec<Span<'_>> = vec![
-        Span::from(&commit.hash[..7]),
-        Span::from(" "),
-        Span::from(&commit.time),
-        Span::from(" "),
-        Span::from(author),
-        Span::from(" "),
-    ];
-    let mut graph = create_selected_graph_row(graph_engin, commit);
-    vec.append(&mut graph);
-    let mut message = vec![Span::from(" "), Span::from(&commit.message)];
-    vec.append(&mut message);
-    vec
 }
 
 /// CommitDetailを受け取って出力を構築
@@ -220,28 +207,28 @@ pub fn create_commit_detail<'a>(
     let is_marge = commit.parents.len() > 1;
     let mut lines: Vec<Line<'_>> = if is_marge {
         vec![
-            Line::from(format!("commit {}", &commit_detail.hash)).yellow(),
+            Line::from(format!("commit {}", commit_detail.hash)).yellow(),
             Line::from(create_marge_line(commit)),
             Line::from(format!(
                 "Author: {} <{}>",
-                &commit_detail.author, &commit_detail.email
+                commit_detail.author, commit_detail.email
             ))
             .white(),
-            Line::from(format!("Date:   {}", &commit_detail.date)),
+            Line::from(format!("Date:   {}", commit_detail.date)),
             Line::from(""),
-            Line::from(format!("    {}", &commit_detail.message.subject)).white(),
+            Line::from(format!("    {}", commit_detail.message.subject)).white(),
         ]
     } else {
         vec![
-            Line::from(format!("commit {}", &commit_detail.hash)).yellow(),
+            Line::from(format!("commit {}", commit_detail.hash)).yellow(),
             Line::from(format!(
                 "Author: {} <{}>",
-                &commit_detail.author, &commit_detail.email
+                commit_detail.author, commit_detail.email
             ))
             .white(),
-            Line::from(format!("Date:   {}", &commit_detail.date)),
+            Line::from(format!("Date:   {}", commit_detail.date)),
             Line::from(""),
-            Line::from(format!("    {}", &commit_detail.message.subject)).white(),
+            Line::from(format!("    {}", commit_detail.message.subject)).white(),
         ]
     };
 

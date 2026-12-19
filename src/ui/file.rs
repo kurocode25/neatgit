@@ -42,7 +42,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .title("Files")
+                .title(" Files ")
                 .style(if state.focus == FileScreenFocus::Files {
                     Style::new().green()
                 } else {
@@ -74,7 +74,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .block(
         Block::bordered()
             .border_type(BorderType::Rounded)
-            .title("Staged Hunks")
+            .title(" Staged Hunks ")
             .style(if state.focus == FileScreenFocus::StagedHunks {
                 Style::new().green()
             } else {
@@ -84,7 +84,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .scroll((s_cursor_index as u16, 0));
 
     // ファイル用リストステート
-    let mut file_list_status = &mut state.list_state;
+    let file_list_status = &mut state.list_state;
     file_list_status.select(Some(state.file_select.selected_index));
 
     // スクロールバー
@@ -113,7 +113,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .block(
         Block::bordered()
             .border_type(BorderType::Rounded)
-            .title("Unstaged Hunks")
+            .title(" Unstaged Hunks ")
             .style(if state.focus == FileScreenFocus::UnstagedHunks {
                 Style::new().green()
             } else {
@@ -123,7 +123,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .scroll((u_cursor_index as u16, 0));
 
     // 描画処理
-    frame.render_stateful_widget(files_pane, top, &mut file_list_status);
+    frame.render_stateful_widget(files_pane, top, file_list_status);
     frame.render_stateful_widget(
         scrollbar,
         top.inner(Margin {

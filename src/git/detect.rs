@@ -27,12 +27,12 @@ fn is_rebaseing(repo_path: &Path) -> Result<bool> {
 /// 作業途中のオペレーションがあるか判定しステータスを返す
 pub fn detect_operation_state(repo_path: &Path) -> Result<OperationState> {
     if is_merging(repo_path)? {
-        return Ok(OperationState::Merge);
+        Ok(OperationState::Merge)
     } else if is_rebaseing(repo_path)? {
-        return Ok(OperationState::Rebase);
+        Ok(OperationState::Rebase)
     } else if is_cherry_picking(repo_path)? {
-        return Ok(OperationState::CherryPick);
+        Ok(OperationState::CherryPick)
     } else {
-        return Ok(OperationState::None);
+        Ok(OperationState::None)
     }
 }

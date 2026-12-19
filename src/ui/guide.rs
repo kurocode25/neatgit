@@ -3,7 +3,7 @@
 use ratatui::{
     Frame,
     layout::Rect,
-    style::Stylize,
+    style::{Modifier, Stylize},
     text::{Line, Span},
 };
 
@@ -116,20 +116,57 @@ fn create_file_guid(app: &Application) -> Vec<Span<'_>> {
     let repo_state = &app.app_state.repo_state;
     match screen_state.focus {
         FileScreenFocus::Files => {
-            let mut spans = if repo_state.files.is_empty() {
-                vec![]
+            let mut spans = vec![];
+            if repo_state.files.is_empty() {
+                return vec![
+                    Span::from(" To Hunk View: Enter")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                    Span::from(" | "),
+                    Span::from("Stage / Unstage File: u")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                    Span::from(" | "),
+                    Span::from("Commit: c")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                    Span::from(" | "),
+                    Span::from("Stash save: s")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                    Span::from(" | "),
+                    Span::from("Discard: !")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                ];
+            }
+
+            spans.extend(vec![
+                Span::from(" To Hunk View: "),
+                Span::from("Enter").green(),
+                Span::from(" | Stage / Unstage File: "),
+                Span::from("u").green(),
+            ]);
+
+            if screen_state.staged_view.is_empty() {
+                spans.extend(vec![
+                    Span::from(" | "),
+                    Span::from("Commit: c")
+                        .dark_gray()
+                        .add_modifier(Modifier::CROSSED_OUT),
+                ]);
             } else {
-                vec![
-                    Span::from(" To Hunk View: "),
-                    Span::from("Enter").green(),
-                    Span::from(" | Stage / Unstage File: "),
-                    Span::from("u").green(),
-                    Span::from(" | Commit: "),
-                    Span::from("c").green(),
-                    Span::from(" | Stash Save: "),
-                    Span::from("s").green(),
-                ]
-            };
+                spans.extend(vec![Span::from(" | Commit: "), Span::from("c").green()]);
+            }
+
+            spans.extend(vec![Span::from(" | Stash Save: "), Span::from("s").green()]);
+
+            let discard_guid = vec![
+                Span::from(" | "),
+                Span::from("Discard: !")
+                    .dark_gray()
+                    .add_modifier(Modifier::CROSSED_OUT),
+            ];
 
             if let Some(target_file) = repo_state
                 .files
@@ -138,9 +175,12 @@ fn create_file_guid(app: &Application) -> Vec<Span<'_>> {
                 if target_file.worktree_status == FileStatus::Modified
                     || target_file.worktree_status == FileStatus::Deleted
                 {
-                    spans.push(Span::from(" | Discard: "));
-                    spans.push(Span::from("!").green());
+                    spans.extend(vec![Span::from(" | Discard: "), Span::from("!").green()]);
+                } else {
+                    spans.extend(discard_guid);
                 }
+            } else {
+                spans.extend(discard_guid);
             }
 
             spans
@@ -154,11 +194,24 @@ fn create_file_guid(app: &Application) -> Vec<Span<'_>> {
                 Span::from("u").green(),
             ];
 
+            let to_unstage_guide: Vec<Span<'_>> = vec![
+                Span::from(" | "),
+                Span::from("To Unstage Hunk View: Ctrl + h")
+                    .dark_gray()
+                    .add_modifier(Modifier::CROSSED_OUT),
+            ];
+
             if let Some(v) = view {
                 if !v.hunks_meta.is_empty() {
-                    spans.push(Span::from(" | To Unstage Hunk View: "));
-                    spans.push(Span::from("Ctrl + h").green());
+                    spans.extend(vec![
+                        Span::from(" | To Unstage Hunk View: "),
+                        Span::from("Ctrl + h").green(),
+                    ]);
+                } else {
+                    spans.extend(to_unstage_guide);
                 }
+            } else {
+                spans.extend(to_unstage_guide);
             }
             spans
         }
@@ -173,12 +226,26 @@ fn create_file_guid(app: &Application) -> Vec<Span<'_>> {
                 Span::from("!").green(),
             ];
 
+            let to_stage_guide: Vec<Span<'_>> = vec![
+                Span::from(" | "),
+                Span::from("To Stage Hunk View: Ctrl + l")
+                    .dark_gray()
+                    .add_modifier(Modifier::CROSSED_OUT),
+            ];
+
             if let Some(v) = view {
                 if !v.hunks_meta.is_empty() {
-                    spans.push(Span::from(" | To Stage Hunk View: "));
-                    spans.push(Span::from("Ctrl + l").green());
+                    spans.extend(vec![
+                        Span::from(" | To Stage Hunk View: "),
+                        Span::from("Ctrl + l").green(),
+                    ]);
+                } else {
+                    spans.extend(to_stage_guide);
                 }
+            } else {
+                spans.extend(to_stage_guide);
             }
+
             spans
         }
     }

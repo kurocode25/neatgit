@@ -79,8 +79,10 @@ pub fn run() -> Result<()> {
     let temp_file_dir = command::resolve_git_path(&root_path, &base_dir)?;
     let git_service = GitService::init(root_path);
     let (sender, receiver) = mpsc::channel::<Message>();
-    let mut app_state = AppState::default();
-    app_state.temp_file_dir = temp_file_dir;
+    let app_state = AppState {
+        temp_file_dir,
+        ..Default::default()
+    };
     let app = Application {
         app_state,
         git_service,
@@ -102,7 +104,7 @@ fn run_loop(terminal: &mut DefaultTerminal, mut app: Application) -> Result<()> 
     while !app.app_state.is_quit {
         let message = match app.receiver.recv()? {
             // TerminalEventはメッセージに変換
-            Message::TerminalEvent(e) => event_to_message(&e, &mut app.app_state.ui_state),
+            Message::TerminalEvent(e) => event_to_message(&e, &app.app_state.ui_state),
             msg => msg,
         };
 

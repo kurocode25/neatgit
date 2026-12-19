@@ -52,6 +52,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
             Mode::List => Style::default().black().on_green(),
             _ => Style::default().black().on_gray(),
         })
+        .white()
     } else {
         List::default()
     };
