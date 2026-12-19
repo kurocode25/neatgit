@@ -42,7 +42,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
         .block(
             Block::bordered()
                 .border_type(BorderType::Rounded)
-                .title("Files")
+                .title(" Files ")
                 .style(if state.focus == FileScreenFocus::Files {
                     Style::new().green()
                 } else {
@@ -74,7 +74,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .block(
         Block::bordered()
             .border_type(BorderType::Rounded)
-            .title("Staged Hunks")
+            .title(" Staged Hunks ")
             .style(if state.focus == FileScreenFocus::StagedHunks {
                 Style::new().green()
             } else {
@@ -113,7 +113,7 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     .block(
         Block::bordered()
             .border_type(BorderType::Rounded)
-            .title("Unstaged Hunks")
+            .title(" Unstaged Hunks ")
             .style(if state.focus == FileScreenFocus::UnstagedHunks {
                 Style::new().green()
             } else {
