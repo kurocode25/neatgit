@@ -40,6 +40,8 @@ pub enum Message {
     NavigateTo(Screen),
     /// 次画面に遷移
     NextScreen,
+    /// 前画面に遷移
+    PrevScreen,
 
     // ──────────────────────────────
     // リスト・フォーカス操作

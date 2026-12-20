@@ -54,6 +54,7 @@ pub fn update(message: Message, app: &mut Application) -> Result<bool> {
         Message::CloseDialog => close_dialog(app),
         Message::NavigateTo(screen) => navigate_to(screen, app),
         Message::NextScreen => next_screen(app),
+        Message::PrevScreen => prev_screen(app),
         Message::OpenCommandPalette => open_command_palette(app),
         Message::OpenHelpDialog => open_help_dialog(app),
         Message::OpenBranchCreateDialog => open_branch_create_dialog(app),
@@ -354,7 +355,22 @@ fn next_screen(app: &mut Application) -> Result<bool> {
         .iter()
         .position(|screen| screen == &app.app_state.ui_state.current_screen)
     {
-        let screen = arr[(i + 1) % 4];
+        let screen = arr[(i + 1) % arr.len()];
+        navigate_to(screen, app)?;
+    }
+
+    Ok(true)
+}
+
+fn prev_screen(app: &mut Application) -> Result<bool> {
+    let arr: [Screen; 4] = [Screen::Log, Screen::File, Screen::Branch, Screen::Stash];
+
+    if let Some(i) = arr
+        .iter()
+        .position(|screen| screen == &app.app_state.ui_state.current_screen)
+    {
+        let pos = i.checked_sub(1).map_or(arr.len() - 1, |n| n % arr.len());
+        let screen = arr[pos];
         navigate_to(screen, app)?;
     }
 
