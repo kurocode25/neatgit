@@ -93,6 +93,7 @@ fn handle_global_evnet(event: &KeyEvent) -> Option<Message> {
         KeyCode::Char('3') => Some(Message::NavigateTo(Screen::Branch)),
         KeyCode::Char('4') => Some(Message::NavigateTo(Screen::Stash)),
         KeyCode::Tab => Some(Message::NextScreen),
+        KeyCode::BackTab => Some(Message::PrevScreen),
         _ => None,
     }
 }
