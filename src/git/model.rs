@@ -96,6 +96,37 @@ pub struct Branch {
     pub is_head: bool,
 }
 
+#[derive(Debug)]
+pub struct LocalTag {
+    pub name: String,
+    pub target: String,
+    pub tag_type: TagType,
+    pub annotation: Option<AnnotationTag>,
+}
+
+#[derive(Debug, Default)]
+pub struct AnnotationTag {
+    pub target: String,
+    pub target_type: String,
+    pub tag: String,
+    pub message: String,
+    pub tagger: Option<Tagger>,
+}
+
+#[derive(Debug)]
+pub struct Tagger {
+    pub name: String,
+    pub email: String,
+    pub timestamp: i64,
+    pub timezone: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum TagType {
+    LightWeight,
+    Annotated,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum BranchType {
     Local,

@@ -479,6 +479,38 @@ pub fn execute_git_command(command: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn get_local_tags(repo_path: &Path) -> Result<String> {
+    let args = &[
+        "for-each-ref",
+        "--format=%(refname:short)%00%(objectname)%00%(objecttype)",
+        "refs/tags",
+    ];
+    git_raw_string(repo_path, args)
+}
+
+pub fn get_annotations(repo_path: &Path, oids: &[&str]) -> Result<Output> {
+    let mut child = Command::new("git")
+        .current_dir(repo_path)
+        .arg("cat-file")
+        .args(["--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut stdin = child.stdin.take().ok_or_eyre("failed to get stdin")?;
+
+    let input = oids.join("\n") + "\n";
+    stdin.write_all(input.as_bytes())?;
+    drop(stdin);
+    let output = child.wait_with_output()?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!("{}", stderr.trim());
+    }
+
+    Ok(output)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
