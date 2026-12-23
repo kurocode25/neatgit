@@ -1,3 +1,5 @@
+pub mod tag;
+
 use std::path::{Path, PathBuf};
 
 use ratatui::widgets::ListState;
@@ -20,6 +22,7 @@ pub struct UiState {
     pub file_screen_state: FileScreenState,
     pub branch_screen_state: BranchScreenState,
     pub stash_screen_state: StashScreenState,
+    pub tag_screen_state: tag::TagScreenState,
     pub operation_log: Vec<OperationLog>,
     pub summary: RepositorySummary,     // ユーザー表示向けの状態の要約
     pub active_process: Option<String>, // git処理中表示の文言
@@ -425,6 +428,7 @@ pub enum Screen {
     Log,
     File,
     Branch,
+    Tag,
     Stash,
 }
 

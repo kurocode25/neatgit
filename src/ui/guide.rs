@@ -18,6 +18,7 @@ pub fn render(frame: &mut Frame, app: &Application, area: Rect) {
         Screen::Log => create_log_guid(app),
         Screen::File => create_file_guid(app),
         Screen::Branch => create_branch_guid(app),
+        Screen::Tag => vec![],
         Screen::Stash => create_stash_guid(app),
     };
 

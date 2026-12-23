@@ -8,6 +8,7 @@
 
 mod branch;
 mod stash;
+mod tag;
 
 use std::{fs, path::PathBuf};
 
@@ -131,6 +132,7 @@ pub fn update(message: Message, app: &mut Application) -> Result<bool> {
         Message::PrepareExecCommand(command) => prepare_exec_external_command(command, app),
         Message::RemoteSelected => on_remote_selected(app),
         Message::RemoteBranchSelected => on_remote_branch_selected(app),
+        Message::TagSelected => tag::on_tag_selected(app),
         _ => Ok(false),
     }
 }
@@ -349,7 +351,13 @@ fn set_stash_patch(app: &mut Application, patch_data: Vec<DiffFile>) -> Result<b
 }
 
 fn next_screen(app: &mut Application) -> Result<bool> {
-    let arr: [Screen; 4] = [Screen::Log, Screen::File, Screen::Branch, Screen::Stash];
+    let arr = [
+        Screen::Log,
+        Screen::File,
+        Screen::Branch,
+        Screen::Tag,
+        Screen::Stash,
+    ];
 
     if let Some(i) = arr
         .iter()
@@ -363,7 +371,13 @@ fn next_screen(app: &mut Application) -> Result<bool> {
 }
 
 fn prev_screen(app: &mut Application) -> Result<bool> {
-    let arr: [Screen; 4] = [Screen::Log, Screen::File, Screen::Branch, Screen::Stash];
+    let arr = [
+        Screen::Log,
+        Screen::File,
+        Screen::Branch,
+        Screen::Tag,
+        Screen::Stash,
+    ];
 
     if let Some(i) = arr
         .iter()
@@ -562,41 +576,31 @@ fn close_dialog(app: &mut Application) -> Result<bool> {
 
 /// 左ペインにフォーカス
 fn focus_left(app: &mut Application) -> Result<bool> {
-    match app.app_state.ui_state.current_screen {
-        Screen::Branch => {}
-        Screen::File => {
-            // 表示するHunkが存在すればフォーカスを移動する
-            let state = &mut app.app_state.ui_state.file_screen_state;
-            let view = state.get_selected_unstaged_view(&app.app_state.repo_state.files);
-            if let Some(v) = view {
-                if !v.hunks_meta.is_empty() {
-                    state.focus = FileScreenFocus::UnstagedHunks;
-                }
+    if let Screen::File = app.app_state.ui_state.current_screen {
+        // 表示するHunkが存在すればフォーカスを移動する
+        let state = &mut app.app_state.ui_state.file_screen_state;
+        let view = state.get_selected_unstaged_view(&app.app_state.repo_state.files);
+        if let Some(v) = view {
+            if !v.hunks_meta.is_empty() {
+                state.focus = FileScreenFocus::UnstagedHunks;
             }
         }
-        Screen::Stash => {}
-        Screen::Log => {}
-    };
+    }
     Ok(true)
 }
 
 /// 右ペインにフォーカス
 fn focus_right(app: &mut Application) -> Result<bool> {
-    match app.app_state.ui_state.current_screen {
-        Screen::Branch => {}
-        Screen::File => {
-            // 表示するHunkが存在すればフォーカスを移動する
-            let state = &mut app.app_state.ui_state.file_screen_state;
-            let view = state.get_selected_staged_view(&app.app_state.repo_state.files);
-            if let Some(v) = view {
-                if !v.hunks_meta.is_empty() {
-                    state.focus = FileScreenFocus::StagedHunks;
-                }
+    if let Screen::File = app.app_state.ui_state.current_screen {
+        // 表示するHunkが存在すればフォーカスを移動する
+        let state = &mut app.app_state.ui_state.file_screen_state;
+        let view = state.get_selected_staged_view(&app.app_state.repo_state.files);
+        if let Some(v) = view {
+            if !v.hunks_meta.is_empty() {
+                state.focus = FileScreenFocus::StagedHunks;
             }
         }
-        Screen::Stash => {}
-        Screen::Log => {}
-    };
+    }
     Ok(true)
 }
 
@@ -876,6 +880,17 @@ fn select_next(app: &mut Application) -> Result<bool> {
                     Mode::MultiSelect => {}
                 };
             }
+            Screen::Tag => {
+                let state = &mut app.app_state.ui_state.tag_screen_state;
+                match state.mode {
+                    Mode::List => {
+                        let count = app.app_state.repo_state.tags.len();
+                        state.tag_selection.select_next(count);
+                    }
+                    Mode::Detail => (),
+                    _ => (),
+                }
+            }
             Screen::Stash => {
                 let state = &mut app.app_state.ui_state.stash_screen_state;
                 match state.mode {
@@ -976,6 +991,14 @@ fn select_prev(app: &mut Application) -> Result<bool> {
                     Mode::MultiSelect => {}
                 };
             }
+            Screen::Tag => {
+                let state = &mut app.app_state.ui_state.tag_screen_state;
+                match state.mode {
+                    Mode::List => state.tag_selection.select_prev(),
+                    Mode::Detail => state.deteil_selection.select_prev(),
+                    _ => (),
+                }
+            }
             Screen::Stash => {
                 let state = &mut app.app_state.ui_state.stash_screen_state;
                 match state.mode {
@@ -1028,6 +1051,7 @@ fn jump_up(app: &mut Application) -> Result<bool> {
                 ui_state.branch_screen_state.selection.jump_up();
             }
         }
+        Screen::Tag => {}
         Screen::Stash => {
             let state = &mut app.app_state.ui_state.stash_screen_state;
             match state.mode {
@@ -1117,6 +1141,7 @@ fn jump_down(app: &mut Application) -> Result<bool> {
                 ui_state.branch_screen_state.selection.jump_down(item_count);
             }
         }
+        Screen::Tag => {}
         Screen::Stash => {
             let state = &mut app.app_state.ui_state.stash_screen_state;
             match state.mode {
@@ -1238,6 +1263,9 @@ fn close_detail(app: &mut Application) -> Result<bool> {
         }
         Screen::Stash => {
             state.stash_screen_state.mode = Mode::List;
+        }
+        Screen::Tag => {
+            state.tag_screen_state.mode = Mode::List;
         }
         _ => {}
     };

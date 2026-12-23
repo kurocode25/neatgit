@@ -206,6 +206,8 @@ pub enum Message {
     StashApply,
     /// 選択中のスタッシュを削除する（`git stash drop`）
     StashDrop,
+    /// タグの選択
+    TagSelected,
     /// Cherry-pick
     CherryPick {
         hash: String,
