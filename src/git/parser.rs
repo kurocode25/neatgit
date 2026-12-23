@@ -739,7 +739,7 @@ pub fn parse_annotation_tag(output: &[u8]) -> Result<Vec<AnnotationTag>> {
     let mut br = std::io::BufReader::new(output);
     while br.read_line(&mut header)? > 0 {
         // ヘッダーから本文のサイズを取得する
-        let size = parse_annotation_header(&header)?;
+        let (oid, size) = parse_annotation_header(&header)?;
         let mut buffer = vec![0u8; size];
         br.read_exact(&mut buffer)?;
 
@@ -779,6 +779,7 @@ pub fn parse_annotation_tag(output: &[u8]) -> Result<Vec<AnnotationTag>> {
         let mut message = String::new();
         bufreader.read_to_string(&mut message)?;
         tag.message = message;
+        tag.oid = oid.to_string();
 
         vec.push(tag);
 
@@ -790,13 +791,16 @@ pub fn parse_annotation_tag(output: &[u8]) -> Result<Vec<AnnotationTag>> {
     Ok(vec)
 }
 
-fn parse_annotation_header(header: &str) -> Result<usize> {
+fn parse_annotation_header(header: &str) -> Result<(&str, usize)> {
     let arr = header.split_whitespace().collect::<Vec<&str>>();
+    let oid = arr
+        .first()
+        .ok_or_eyre("failed to get oid from annotation header")?;
     let size: usize = arr
         .last()
         .ok_or_eyre("failed to get size from annotation header")?
         .parse()?;
-    Ok(size)
+    Ok((oid, size))
 }
 
 pub fn parse_tagger(output: &str) -> Result<Tagger> {
@@ -871,7 +875,8 @@ mod tests {
     #[test]
     fn test_parse_annotation_header() {
         let header = "ebef555544c626d9f3cdf4e89c2b1612095308b5 tag 163".to_string();
-        let size = parse_annotation_header(&header).unwrap();
+        let (oid, size) = parse_annotation_header(&header).unwrap();
+        assert_eq!(oid, "ebef555544c626d9f3cdf4e89c2b1612095308b5");
         assert_eq!(size, 163);
     }
 

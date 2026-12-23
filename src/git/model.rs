@@ -7,6 +7,7 @@ pub struct RepositoryState {
     pub branches: Vec<Branch>,
     pub commits: Vec<Commit>,
     pub remotes: Vec<String>,
+    pub tags: Vec<LocalTag>,
     pub head: String,
     pub files: Vec<GitFile>,
     pub stashes: Vec<Stash>,
@@ -104,8 +105,24 @@ pub struct LocalTag {
     pub annotation: Option<AnnotationTag>,
 }
 
+impl LocalTag {
+    pub fn get_target(&self) -> &str {
+        match self.tag_type {
+            TagType::LightWeight => &self.target,
+            TagType::Annotated => {
+                if let Some(an) = &self.annotation {
+                    &an.target
+                } else {
+                    &self.target
+                }
+            }
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct AnnotationTag {
+    pub oid: String,
     pub target: String,
     pub target_type: String,
     pub tag: String,
