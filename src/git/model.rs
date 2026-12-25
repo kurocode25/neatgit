@@ -7,6 +7,7 @@ pub struct RepositoryState {
     pub branches: Vec<Branch>,
     pub commits: Vec<Commit>,
     pub remotes: Vec<String>,
+    pub tags: Vec<LocalTag>,
     pub head: String,
     pub files: Vec<GitFile>,
     pub stashes: Vec<Stash>,
@@ -94,6 +95,67 @@ pub struct Branch {
     pub commit_hash: String,
     pub branch_type: BranchType,
     pub is_head: bool,
+}
+
+#[derive(Debug)]
+pub struct LocalTag {
+    pub name: String,
+    pub target: String,
+    pub object_type: String,
+    pub tag_type: TagType,
+    pub annotation: Option<AnnotationTag>,
+}
+
+impl LocalTag {
+    pub fn get_target(&self) -> &str {
+        match self.tag_type {
+            TagType::LightWeight => &self.target,
+            TagType::Annotated => {
+                if let Some(an) = &self.annotation {
+                    &an.target
+                } else {
+                    &self.target
+                }
+            }
+        }
+    }
+
+    pub fn is_target_tag(&self) -> bool {
+        match self.tag_type {
+            TagType::LightWeight => self.object_type == "commit",
+            TagType::Annotated => {
+                if let Some(an) = &self.annotation {
+                    an.target_type == "commit"
+                } else {
+                    false
+                }
+            }
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct AnnotationTag {
+    pub oid: String,
+    pub target: String,
+    pub target_type: String,
+    pub tag: String,
+    pub message: String,
+    pub tagger: Option<Tagger>,
+}
+
+#[derive(Debug)]
+pub struct Tagger {
+    pub name: String,
+    pub email: String,
+    pub timestamp: i64,
+    pub timezone: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum TagType {
+    LightWeight,
+    Annotated,
 }
 
 #[derive(Debug, PartialEq, Eq)]

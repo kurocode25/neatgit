@@ -8,7 +8,7 @@ use crate::{
         BranchCreateDialogState, BranchDeleteDialogState, BranchMergeDialogState,
         CombineCommitDialogState, CombineMode, CommandDialogState, CommitDialogState, Dialog,
         FileScreenFocus, Mode, PushConfirmDialogState, Screen, SelectRemoteBranchDialogState,
-        SelectRemoteDialogState, UiState,
+        SelectRemoteDialogState, UiState, tag::TagScreenState,
     },
 };
 
@@ -73,6 +73,7 @@ fn handle_key_event(event: &KeyEvent, ui: &UiState) -> Message {
             Screen::Log => handle_log_screen_event(event, &ui.log_screen_state),
             Screen::File => handle_file_screen_event(event, &ui.file_screen_state),
             Screen::Branch => handle_branch_screen_event(event, &ui.branch_screen_state),
+            Screen::Tag => handle_tag_screen_event(event, &ui.tag_screen_state),
             Screen::Stash => handle_stash_screen_event(event, &ui.stash_screen_state),
         }
     }
@@ -91,7 +92,8 @@ fn handle_global_evnet(event: &KeyEvent) -> Option<Message> {
         KeyCode::Char('1') => Some(Message::NavigateTo(Screen::Log)),
         KeyCode::Char('2') => Some(Message::NavigateTo(Screen::File)),
         KeyCode::Char('3') => Some(Message::NavigateTo(Screen::Branch)),
-        KeyCode::Char('4') => Some(Message::NavigateTo(Screen::Stash)),
+        KeyCode::Char('4') => Some(Message::NavigateTo(Screen::Tag)),
+        KeyCode::Char('5') => Some(Message::NavigateTo(Screen::Stash)),
         KeyCode::Tab => Some(Message::NextScreen),
         KeyCode::BackTab => Some(Message::PrevScreen),
         _ => None,
@@ -360,6 +362,24 @@ fn handle_log_screen_event(event: &KeyEvent, state: &crate::ui::model::LogScreen
             }
             _ => Message::None,
         },
+    }
+}
+
+/// タグスクリーンの操作
+fn handle_tag_screen_event(key: &KeyEvent, state: &TagScreenState) -> Message {
+    match state.mode {
+        Mode::List => match key.code {
+            KeyCode::Up | KeyCode::Char('k') => Message::SelectPrev,
+            KeyCode::Down | KeyCode::Char('j') => Message::SelectNext,
+            KeyCode::Enter => Message::TagSelected,
+            _ => Message::None,
+        },
+
+        Mode::Detail => match key.code {
+            KeyCode::Esc => Message::DetailClosed,
+            _ => Message::None,
+        },
+        _ => Message::None,
     }
 }
 

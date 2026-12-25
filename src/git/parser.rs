@@ -1,10 +1,14 @@
-use color_eyre::eyre::{OptionExt, Result};
+use color_eyre::eyre::{OptionExt, Result, bail};
 
 use crate::git::model::{
-    Branch, BranchType, Commit, CommitDetail, DiffFile, DiffLine, DiffLineKind, DiffStat,
-    FileStatus, GitFile, Hunk, HunkHeader, Stash,
+    AnnotationTag, Branch, BranchType, Commit, CommitDetail, DiffFile, DiffLine, DiffLineKind,
+    DiffStat, FileStatus, GitFile, Hunk, HunkHeader, LocalTag, Stash, TagType, Tagger,
 };
-use std::{path::PathBuf, vec};
+use std::{
+    io::{BufRead, Cursor, Read},
+    path::PathBuf,
+    vec,
+};
 
 // git stashの結果からStash配列を生成
 pub fn parse_stash(output: String) -> Vec<Stash> {
@@ -703,11 +707,207 @@ pub fn parse_version(output: &str) -> Result<String> {
     Ok(format!("{major}.{minor}.{patch}"))
 }
 
+pub fn parse_local_tags(output: &str) -> Result<Vec<LocalTag>> {
+    let mut vec = vec![];
+    for line in output.split("\n") {
+        let chunk: Vec<&str> = line.split("\0").collect();
+
+        if chunk.len() != 3 {
+            continue;
+        }
+
+        let name = chunk[0].to_string();
+        let target = chunk[1].to_string();
+        let object_type = chunk[2].to_string();
+        let tag_type = if object_type == "tag" {
+            TagType::Annotated
+        } else {
+            TagType::LightWeight
+        };
+        vec.push(LocalTag {
+            name,
+            target,
+            object_type,
+            tag_type,
+            annotation: None,
+        });
+    }
+    Ok(vec)
+}
+
+pub fn parse_annotation_tag(output: &[u8]) -> Result<Vec<AnnotationTag>> {
+    let mut header: String = String::new();
+    let mut vec = vec![];
+    let mut br = std::io::BufReader::new(output);
+    while br.read_line(&mut header)? > 0 {
+        // ヘッダーから本文のサイズを取得する
+        let (oid, size) = parse_annotation_header(&header)?;
+        let mut buffer = vec![0u8; size];
+        br.read_exact(&mut buffer)?;
+
+        let mut tag = AnnotationTag::default();
+        let mut bufreader = std::io::BufReader::new(Cursor::new(buffer));
+        loop {
+            let mut line = String::new();
+            bufreader.read_line(&mut line)?;
+            if line == "\n" || line.is_empty() {
+                break;
+            }
+
+            if line.starts_with("object ") {
+                let oid = line.split_whitespace().last().ok_or_eyre("")?.to_string();
+                tag.target = oid;
+                continue;
+            }
+
+            if line.starts_with("type ") {
+                let target_type = line.split_whitespace().last().ok_or_eyre("")?.to_string();
+                tag.target_type = target_type;
+                continue;
+            }
+
+            if line.starts_with("tag ") {
+                let tag_name = line.split_whitespace().last().ok_or_eyre("")?.to_string();
+                tag.tag = tag_name;
+                continue;
+            }
+
+            if line.starts_with("tagger ") {
+                tag.tagger = Some(parse_tagger(&line)?);
+                continue;
+            }
+        }
+
+        let mut message = String::new();
+        bufreader.read_to_string(&mut message)?;
+        tag.message = message;
+        tag.oid = oid.to_string();
+
+        vec.push(tag);
+
+        let mut delimiter = [0u8; 1];
+        br.read_exact(&mut delimiter)?;
+        header.clear();
+    }
+
+    Ok(vec)
+}
+
+fn parse_annotation_header(header: &str) -> Result<(&str, usize)> {
+    let arr = header.split_whitespace().collect::<Vec<&str>>();
+    let oid = arr
+        .first()
+        .ok_or_eyre("failed to get oid from annotation header")?;
+    let size: usize = arr
+        .last()
+        .ok_or_eyre("failed to get size from annotation header")?
+        .parse()?;
+    Ok((oid, size))
+}
+
+pub fn parse_tagger(output: &str) -> Result<Tagger> {
+    let mut chunk: Vec<&str> = output.split_whitespace().collect();
+    let Some(timezone) = chunk.pop() else {
+        bail!("failed to parse timezone from tagger line");
+    };
+    let Some(ts) = chunk.pop() else {
+        bail!("failed to parse timestamp from tagger line");
+    };
+    let timestamp = ts.parse::<i64>()?;
+    let Some(email) = chunk.pop() else {
+        bail!("failed to parse email from tagger line");
+    };
+    let timezone = timezone.to_string();
+    let name = chunk
+        .join(" ")
+        .strip_prefix("tagger ")
+        .ok_or_eyre("failed to parse name from tagger line")?
+        .to_string();
+    let email = email
+        .strip_prefix("<")
+        .and_then(|str| str.strip_suffix(">"))
+        .ok_or_eyre("failed to parse email from tagger line")?
+        .to_string();
+    Ok(Tagger {
+        name,
+        email,
+        timestamp,
+        timezone,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::git::model::{DiffLineKind, FileStatus};
     use std::path::PathBuf;
+
+    #[test]
+    fn test_parse_annotation_tag() {
+        let output = concat!(
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa tag 146\n",
+            "object 1111111111111111111111111111111111111111\n",
+            "type commit\n",
+            "tag v1.0.0\n",
+            "tagger John Doe <john@example.com> 1760000000 +0900\n",
+            "\n",
+            "Release version 1.0.0\n",
+            "\n",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb tag 94\n",
+            "object 2222222222222222222222222222222222222222\n",
+            "type commit\n",
+            "tag v2.0.0\n",
+            "\n",
+            "Release version 2.0.0\n",
+            "\n",
+        )
+        .as_bytes();
+
+        let tags: Vec<AnnotationTag> = parse_annotation_tag(&output).unwrap();
+        assert_eq!(tags[0].target, "1111111111111111111111111111111111111111");
+        assert_eq!(tags[0].target_type, "commit");
+        assert_eq!(tags[0].tag, "v1.0.0");
+        assert_eq!(tags[0].message, "Release version 1.0.0\n");
+        assert_eq!(tags[1].target, "2222222222222222222222222222222222222222");
+        assert_eq!(tags[1].target_type, "commit");
+        assert_eq!(tags[1].tag, "v2.0.0");
+        assert_eq!(tags[1].message, "Release version 2.0.0\n");
+    }
+
+    #[test]
+    fn test_parse_annotation_header() {
+        let header = "ebef555544c626d9f3cdf4e89c2b1612095308b5 tag 163".to_string();
+        let (oid, size) = parse_annotation_header(&header).unwrap();
+        assert_eq!(oid, "ebef555544c626d9f3cdf4e89c2b1612095308b5");
+        assert_eq!(size, 163);
+    }
+
+    #[test]
+    fn test_parse_local_tags() {
+        let output = [
+            "v0.1.0-alpha.1\0ebef555544c626d9f3cdf4e89c2b1612095308b5\0tag",
+            "v0.1.0-alpha.2\0bddc14b8906e02a879dede2c34a26c18a5adcd37\0tag",
+        ]
+        .join("\n");
+        let tags = parse_local_tags(&output).unwrap();
+        assert_eq!(tags[0].name, "v0.1.0-alpha.1");
+        assert_eq!(tags[0].target, "ebef555544c626d9f3cdf4e89c2b1612095308b5");
+        assert_eq!(tags[0].tag_type, TagType::Annotated);
+
+        assert_eq!(tags[1].name, "v0.1.0-alpha.2");
+        assert_eq!(tags[1].target, "bddc14b8906e02a879dede2c34a26c18a5adcd37");
+        assert_eq!(tags[1].tag_type, TagType::Annotated);
+    }
+
+    #[test]
+    fn test_parse_tagger() {
+        let output = "tagger Foo Bar <sample@example.com> 1797062428 +0900".to_string();
+        let tagger = parse_tagger(&output).unwrap();
+        assert_eq!(tagger.name, "Foo Bar");
+        assert_eq!(tagger.email, "sample@example.com");
+        assert_eq!(tagger.timestamp, 1797062428);
+        assert_eq!(tagger.timezone, "+0900");
+    }
 
     #[test]
     fn test_parse_log() {

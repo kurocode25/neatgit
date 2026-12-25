@@ -1,5 +1,6 @@
 //! Git処理のサービスを提供する
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
     process::Output,
 };
@@ -8,8 +9,11 @@ use color_eyre::eyre::{Ok, Result};
 
 use crate::git::{
     command, detect,
-    model::{Commit, CommitDetail, DiffFile, MergeOption, RepositoryState, ResetMode},
-    parser::{parse_branch, parse_diff, parse_file, parse_log, parse_patch, parse_stash},
+    model::{
+        AnnotationTag, Commit, CommitDetail, DiffFile, LocalTag, MergeOption, RepositoryState,
+        ResetMode, TagType,
+    },
+    parser::{self, parse_branch, parse_diff, parse_file, parse_log, parse_patch, parse_stash},
 };
 
 /// GitServiceの責務は
@@ -34,6 +38,7 @@ impl GitService {
                 .lines()
                 .map(str::to_owned)
                 .collect(),
+            tags: get_tags(&self.root_path)?,
             files: parse_file(command::status(&self.root_path)?),
             head: command::get_head(&self.root_path)?,
             stashes: parse_stash(command::stash_list(&self.root_path)?),
@@ -270,6 +275,28 @@ impl GitService {
         let snapshot = self.load_repository_state()?;
         Ok(ServiceResult { snapshot, output })
     }
+}
+
+fn get_tags(root_path: &Path) -> Result<Vec<LocalTag>> {
+    let tags = parser::parse_local_tags(&command::get_local_tags(root_path)?)?;
+    let oids: Vec<&str> = tags
+        .iter()
+        .filter(|tag| tag.tag_type == TagType::Annotated)
+        .map(|tag| &tag.target as &str)
+        .collect();
+    let annotations =
+        parser::parse_annotation_tag(&command::get_annotations(root_path, &oids)?.stdout)?;
+    let mut map: HashMap<String, AnnotationTag> = annotations
+        .into_iter()
+        .map(|an| (an.oid.clone(), an))
+        .collect();
+    Ok(tags
+        .into_iter()
+        .map(|mut tag| {
+            tag.annotation = map.remove(&tag.target);
+            tag
+        })
+        .collect::<Vec<LocalTag>>())
 }
 
 #[derive(Debug)]

@@ -19,6 +19,7 @@ pub mod header;
 pub mod history;
 pub mod log;
 pub mod model;
+pub mod screen;
 pub mod stash;
 pub mod state;
 
@@ -47,6 +48,7 @@ pub fn render(frame: &mut Frame, app: &mut Application) {
         Screen::Log => log::render(frame, app, body),
         Screen::File => file::render(frame, app, body),
         Screen::Branch => branch::render(frame, app, body),
+        Screen::Tag => screen::tag::render(frame, app, body),
         Screen::Stash => stash::render(frame, app, body),
     }
 
