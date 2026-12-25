@@ -101,6 +101,7 @@ pub struct Branch {
 pub struct LocalTag {
     pub name: String,
     pub target: String,
+    pub object_type: String,
     pub tag_type: TagType,
     pub annotation: Option<AnnotationTag>,
 }
@@ -114,6 +115,19 @@ impl LocalTag {
                     &an.target
                 } else {
                     &self.target
+                }
+            }
+        }
+    }
+
+    pub fn is_target_tag(&self) -> bool {
+        match self.tag_type {
+            TagType::LightWeight => self.object_type == "commit",
+            TagType::Annotated => {
+                if let Some(an) = &self.annotation {
+                    an.target_type == "commit"
+                } else {
+                    false
                 }
             }
         }

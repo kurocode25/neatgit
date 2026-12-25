@@ -718,7 +718,8 @@ pub fn parse_local_tags(output: &str) -> Result<Vec<LocalTag>> {
 
         let name = chunk[0].to_string();
         let target = chunk[1].to_string();
-        let tag_type = if chunk[2] == "tag" {
+        let object_type = chunk[2].to_string();
+        let tag_type = if object_type == "tag" {
             TagType::Annotated
         } else {
             TagType::LightWeight
@@ -726,6 +727,7 @@ pub fn parse_local_tags(output: &str) -> Result<Vec<LocalTag>> {
         vec.push(LocalTag {
             name,
             target,
+            object_type,
             tag_type,
             annotation: None,
         });
