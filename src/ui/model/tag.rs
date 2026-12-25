@@ -4,7 +4,7 @@ use super::*;
 
 #[derive(Debug, Default)]
 pub struct TagScreenState {
-    pub mode: Mode,
+    pub mode: TagScreenMode,
     pub tag_selection: ListSelection,
     pub deteil_selection: ListSelection,
     pub tag_list_state: ListState,
@@ -13,7 +13,7 @@ pub struct TagScreenState {
 
 impl ScreenState for TagScreenState {
     fn reset_cursor(&mut self) {
-        self.mode = Mode::List;
+        self.mode = TagScreenMode::List;
         self.tag_selection.selected_index = 0;
         self.deteil_selection.selected_index = 0;
     }

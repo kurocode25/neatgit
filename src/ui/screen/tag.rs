@@ -11,7 +11,7 @@ use ratatui::{
 use crate::{
     app::Application,
     git::model::LocalTag,
-    ui::{graph::Graph, model::Mode},
+    ui::{graph::Graph, model::tag::TagScreenMode},
 };
 
 pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
@@ -32,12 +32,12 @@ pub fn render(frame: &mut Frame, app: &mut Application, area: Rect) {
     list_state.select(Some(screen_state.tag_selection.selected_index));
 
     match screen_state.mode {
-        Mode::List => {
+        TagScreenMode::List => {
             let block_inner = tag_block.inner(area);
             frame.render_widget(tag_block, area);
             frame.render_stateful_widget(tag_list, block_inner, list_state);
         }
-        Mode::Detail => {
+        TagScreenMode::TagDetail => {
             let detail_block = Block::bordered()
                 .green()
                 .title(" Tag Detail ")
