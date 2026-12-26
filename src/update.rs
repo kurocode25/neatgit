@@ -37,7 +37,7 @@ use crate::{
             HelpDialogState, HunkMeta, Mode, OperationLogKind, PendingHunkFocus,
             PushConfirmDialogState, RepositorySummary, ResetConfirmDialogState,
             RevertConfirmDialogState, Screen, ScreenState, SelectRemoteBranchDialogState,
-            SelectRemoteDialogState,
+            SelectRemoteDialogState, tag::TagScreenMode,
         },
     },
 };
@@ -883,11 +883,11 @@ fn select_next(app: &mut Application) -> Result<bool> {
             Screen::Tag => {
                 let state = &mut app.app_state.ui_state.tag_screen_state;
                 match state.mode {
-                    Mode::List => {
+                    TagScreenMode::List => {
                         let count = app.app_state.repo_state.tags.len();
                         state.tag_selection.select_next(count);
                     }
-                    Mode::Detail => (),
+                    TagScreenMode::TagDetail => (),
                     _ => (),
                 }
             }
@@ -994,8 +994,8 @@ fn select_prev(app: &mut Application) -> Result<bool> {
             Screen::Tag => {
                 let state = &mut app.app_state.ui_state.tag_screen_state;
                 match state.mode {
-                    Mode::List => state.tag_selection.select_prev(),
-                    Mode::Detail => state.deteil_selection.select_prev(),
+                    TagScreenMode::List => state.tag_selection.select_prev(),
+                    TagScreenMode::TagDetail => state.deteil_selection.select_prev(),
                     _ => (),
                 }
             }
@@ -1265,7 +1265,7 @@ fn close_detail(app: &mut Application) -> Result<bool> {
             state.stash_screen_state.mode = Mode::List;
         }
         Screen::Tag => {
-            state.tag_screen_state.mode = Mode::List;
+            state.tag_screen_state.mode = TagScreenMode::List;
         }
         _ => {}
     };

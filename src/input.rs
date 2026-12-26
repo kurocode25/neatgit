@@ -8,7 +8,8 @@ use crate::{
         BranchCreateDialogState, BranchDeleteDialogState, BranchMergeDialogState,
         CombineCommitDialogState, CombineMode, CommandDialogState, CommitDialogState, Dialog,
         FileScreenFocus, Mode, PushConfirmDialogState, Screen, SelectRemoteBranchDialogState,
-        SelectRemoteDialogState, UiState, tag::TagScreenState,
+        SelectRemoteDialogState, UiState,
+        tag::{TagScreenMode, TagScreenState},
     },
 };
 
@@ -368,14 +369,14 @@ fn handle_log_screen_event(event: &KeyEvent, state: &crate::ui::model::LogScreen
 /// タグスクリーンの操作
 fn handle_tag_screen_event(key: &KeyEvent, state: &TagScreenState) -> Message {
     match state.mode {
-        Mode::List => match key.code {
+        TagScreenMode::List => match key.code {
             KeyCode::Up | KeyCode::Char('k') => Message::SelectPrev,
             KeyCode::Down | KeyCode::Char('j') => Message::SelectNext,
             KeyCode::Enter => Message::TagSelected,
             _ => Message::None,
         },
 
-        Mode::Detail => match key.code {
+        TagScreenMode::TagDetail => match key.code {
             KeyCode::Esc => Message::DetailClosed,
             _ => Message::None,
         },
