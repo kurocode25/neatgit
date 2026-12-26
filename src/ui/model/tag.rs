@@ -1,4 +1,4 @@
-//! Tag関連のモデルを実装するモジュール
+//! Tag 関連のモデルを実装するモジュール
 
 use super::*;
 
@@ -19,10 +19,14 @@ impl ScreenState for TagScreenState {
     }
 }
 
-#[derive(Debug, Default)]
+/// タグ画面のモードを定義するエナム
+#[derive(Debug, Default, PartialEq)]
 pub enum TagScreenMode {
+    /// タグ一覧表示モード（デフォルト）
     #[default]
     List,
+    /// 個別タグの詳細を表示するモード
     TagDetail,
+    /// パッチ適用時の詳細を確認するモード
     PatchDetail,
 }

@@ -109,7 +109,7 @@ pub struct LocalTag {
 impl LocalTag {
     pub fn get_target(&self) -> &str {
         match self.tag_type {
-            TagType::LightWeight => &self.target,
+            TagType::Lightweight => &self.target,
             TagType::Annotated => {
                 if let Some(an) = &self.annotation {
                     &an.target
@@ -120,9 +120,22 @@ impl LocalTag {
         }
     }
 
-    pub fn is_target_tag(&self) -> bool {
+    pub fn get_target_type(&self) -> &str {
         match self.tag_type {
-            TagType::LightWeight => self.object_type == "commit",
+            TagType::Lightweight => &self.object_type,
+            TagType::Annotated => {
+                if let Some(an) = &self.annotation {
+                    &an.target_type
+                } else {
+                    &self.object_type
+                }
+            }
+        }
+    }
+
+    pub fn targets_tag(&self) -> bool {
+        match self.tag_type {
+            TagType::Lightweight => self.object_type == "commit",
             TagType::Annotated => {
                 if let Some(an) = &self.annotation {
                     an.target_type == "commit"
@@ -154,7 +167,7 @@ pub struct Tagger {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum TagType {
-    LightWeight,
+    Lightweight,
     Annotated,
 }
 

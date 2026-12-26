@@ -722,7 +722,7 @@ pub fn parse_local_tags(output: &str) -> Result<Vec<LocalTag>> {
         let tag_type = if object_type == "tag" {
             TagType::Annotated
         } else {
-            TagType::LightWeight
+            TagType::Lightweight
         };
         vec.push(LocalTag {
             name,
